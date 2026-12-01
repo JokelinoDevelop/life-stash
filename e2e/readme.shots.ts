@@ -34,6 +34,8 @@ const open = async (page: Page, path: string) => {
   await page.goto(path);
   await expect(page.locator(":is(h1, h2):visible").first()).toBeVisible();
   await expect(page.locator('[data-slot="skeleton"]')).toHaveCount(0);
+  // The launch screen (index.html) covers the page until it's ready.
+  await expect(page.locator("#launch")).toHaveCount(0);
   await expect.poll(() => pending.get(page)?.size ?? 0).toBe(0);
   await page.evaluate(async () => {
     await document.fonts.ready;

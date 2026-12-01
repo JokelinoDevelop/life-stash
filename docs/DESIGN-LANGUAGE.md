@@ -90,6 +90,8 @@ All of this is set at the theme level, so shadcn components stay unedited. When 
 
 ## In-between states
 
+- **Launch:** `index.html` paints a launch screen (`#launch`, styled inline, in both themes: the Today shape and the docked tab bar on phones, the sidebar and panel on desktop) before any script or stylesheet arrives, and keeps it up until the router has loaded the first page (or the sign-in screen); then it fades in 120 ms (`lib/launch.ts`, `finishLaunch`, with a 10 s fallback). The first load never swaps in a pending view underneath. The account requests are preloaded in `index.html` and the module homes' data by `boot.js`, so they run while the scripts download; the dialog hosts load after launch, when the browser is idle.
+
 - **Loading:** skeletons shaped like the content they replace: `PageSkeleton` (header bars at the real line heights, the page's panels from `LOADING_LAYOUTS`, then list rows) for routes, `FormSkeleton` (sections + pinned Save) for dialogs. They fade in after 150 ms (`animate-reveal`), so fast loads show nothing. Never a spinner for a whole page.
 - **Navigating:** the current page stays up; a 2px progress bar runs along the top of the panel after 150 ms. A route only swaps to the pending skeleton after 800 ms.
 - **Refetching:** keep the old data on screen (`placeholderData: keepPreviousData`) instead of returning to a skeleton.

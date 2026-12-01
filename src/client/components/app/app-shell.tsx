@@ -1,11 +1,12 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
 import { CarFront, Dumbbell, Sun, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { lazy, Suspense, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { whenLaunched } from "@/lib/launch";
 import { cn } from "@/lib/utils";
 import { useTodayCount } from "@/modules/today/today-view";
 
@@ -17,9 +18,10 @@ import { RouteProgress } from "./route-progress";
 import { Sidebar } from "./sidebar";
 import { useSwipeBack } from "./use-swipe-back";
 
-/* The dialog hosts carry every create/edit form; they load right after the
-   shell paints instead of on the critical path (a dialog link opened before
-   they arrive simply shows once they do). */
+/* The dialog hosts carry every create/edit form; they load once the first
+   page is up and the browser is idle, instead of competing with that page's
+   data at launch (a dialog in the launch URL loads them at once; a dialog
+   link opened before they arrive simply shows once they do). */
 const EntryDialogHost = lazy(async () => {
   const module =
     await import("@/modules/garage/entry-dialogs/entry-dialog-host");
@@ -124,9 +126,65 @@ const MobileNav = () => {
   );
 };
 
+/** Give up waiting for an idle moment after this long. */
+const IDLE_TIMEOUT_MS = 2000;
+
+const whenIdle = (run: () => void): (() => void) => {
+  if ("requestIdleCallback" in window) {
+    const id = window.requestIdleCallback(run, { timeout: IDLE_TIMEOUT_MS });
+
+    return () => {
+      window.cancelIdleCallback(id);
+    };
+  }
+
+  const timer = setTimeout(run, 1);
+
+  return () => {
+    clearTimeout(timer);
+  };
+};
+
+/** True once the dialog hosts should load: after launch and an idle moment, or now for a dialog URL. */
+const useDialogHostsReady = (): boolean => {
+  const launchSearch = useRouterState({
+    select: (state) => state.location.searchStr,
+  });
+
+  const [ready, setReady] = useState(() =>
+    new URLSearchParams(launchSearch).has("dialog")
+  );
+
+  useEffect(() => {
+    if (ready) {
+      return () => {
+        // Already loading.
+      };
+    }
+
+    let cancelIdle = () => {
+      // Not scheduled yet.
+    };
+
+    const stopWaiting = whenLaunched(() => {
+      cancelIdle = whenIdle(() => {
+        setReady(true);
+      });
+    });
+
+    return () => {
+      stopWaiting();
+      cancelIdle();
+    };
+  }, [ready]);
+
+  return ready;
+};
+
 export const AppShell = () => {
   const main = useRef<HTMLElement>(null);
   useSwipeBack(main);
+  const dialogHostsReady = useDialogHostsReady();
 
   return (
     <CommandMenuProvider>
@@ -143,11 +201,13 @@ export const AppShell = () => {
           <MobileNav />
         </div>
       </div>
-      <Suspense fallback={null}>
-        <EntryDialogHost />
-        <FinanceDialogHost />
-        <FitnessDialogHost />
-      </Suspense>
+      {dialogHostsReady && (
+        <Suspense fallback={null}>
+          <EntryDialogHost />
+          <FinanceDialogHost />
+          <FitnessDialogHost />
+        </Suspense>
+      )}
       <DoneTickHost />
     </CommandMenuProvider>
   );

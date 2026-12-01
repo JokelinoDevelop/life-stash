@@ -14,10 +14,312 @@
     />
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <!-- Every signed-in page first asks who you are and how you like things
+         shown; start both while the scripts download, not after. -->
+    <link rel="preload" href="/api/auth/status" as="fetch" crossorigin />
+    <link
+      rel="preload"
+      href="/api/settings/preferences"
+      as="fetch"
+      crossorigin
+    />
     <title>LifeStash</title>
     <script src="/boot.js"></script>
+    <!-- The launch screen (#launch below): painted before the app's scripts
+         and stylesheet arrive, and shown until the first page is ready
+         (src/client/lib/launch.ts), so launching shows one steady frame
+         instead of a blank screen and a series of skeletons. Colours mirror
+         the theme tokens in src/client/styles.css. -->
+    <style>
+      html {
+        --ls-bg: #f9f9fb;
+        --ls-card: #ffffff;
+        --ls-bone: #ececf0;
+        --ls-line: #e4e4e9;
+        --ls-accent: #5b5bd6;
+        background: var(--ls-bg);
+      }
+      html.dark {
+        --ls-bg: #0f0f12;
+        --ls-card: #18181c;
+        --ls-bone: #24242a;
+        --ls-line: rgb(255 255 255 / 0.08);
+        --ls-accent: #8b8bf0;
+        color-scheme: dark;
+      }
+      @media (max-width: 47.999rem) {
+        html {
+          --ls-bg: #f2f2f4;
+          --ls-bone: #e7e7eb;
+        }
+        html.dark {
+          --ls-bg: #070709;
+          --ls-card: #1a1a1f;
+          --ls-bone: #26262c;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--ls-bg);
+      }
+      #launch {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        overflow: hidden;
+        background: var(--ls-bg);
+        transition: opacity 120ms ease-out;
+      }
+      #launch[data-leaving] {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #launch .b {
+        background: var(--ls-bone);
+        border-radius: 6px;
+        animation: ls-pulse 1.6s ease-in-out 0.3s infinite;
+      }
+      #launch .c {
+        border-radius: 999px;
+      }
+      @keyframes ls-pulse {
+        50% {
+          opacity: 0.55;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #launch .b {
+          animation: none;
+        }
+        #launch {
+          transition: none;
+        }
+      }
+      /* Phones: the Today screen's shape (top row, date, title, three tiles,
+         two lists) above the docked tab bar. */
+      .ls-phone {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding: calc(env(safe-area-inset-top) + 8px) 16px 0;
+      }
+      .ls-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 44px;
+      }
+      .ls-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .ls-tiles {
+        display: grid;
+        grid-template-columns: 72px 78px 1fr;
+        gap: 8px;
+      }
+      .ls-tile {
+        height: 64px;
+        border-radius: 16px;
+        background: var(--ls-card);
+      }
+      .ls-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .ls-box {
+        border-radius: 16px;
+        background: var(--ls-card);
+      }
+      .ls-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 52px;
+        padding: 0 16px;
+        border-top: 1px solid var(--ls-line);
+      }
+      .ls-item:first-child {
+        border-top: 0;
+      }
+      .ls-lines {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .ls-tabbar {
+        position: fixed;
+        inset: auto 0 0;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        align-items: center;
+        max-width: 28rem;
+        margin: 0 auto;
+        padding: 0 4px max(12px, env(safe-area-inset-bottom));
+        background: var(--ls-card);
+        border-top: 1px solid var(--ls-line);
+      }
+      .ls-tab {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        height: 52px;
+      }
+      .ls-add {
+        width: 48px;
+        height: 48px;
+        margin: 0 auto;
+        border-radius: 999px;
+        background: var(--ls-accent);
+      }
+      /* Desktop: the sidebar and the content panel with its 44px bar. */
+      .ls-desktop {
+        display: none;
+      }
+      @media (min-width: 48rem) {
+        .ls-phone,
+        .ls-tabbar {
+          display: none;
+        }
+        .ls-desktop {
+          display: flex;
+          height: 100dvh;
+          gap: 8px;
+          padding: 8px 8px 8px 0;
+          box-sizing: border-box;
+        }
+        .ls-side {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          width: 240px;
+          padding: 10px 20px;
+          box-sizing: border-box;
+        }
+        .ls-panel {
+          flex: 1;
+          border: 1px solid var(--ls-line);
+          border-radius: 8px;
+          background: var(--ls-card);
+        }
+        .ls-bar {
+          height: 44px;
+          border-bottom: 1px solid var(--ls-line);
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="launch" aria-hidden="true">
+      <div class="ls-phone">
+        <div class="ls-top">
+          <div class="ls-row">
+            <div class="b" style="width: 22px; height: 22px"></div>
+            <div class="b" style="width: 128px; height: 16px"></div>
+          </div>
+          <div class="b c" style="width: 30px; height: 30px"></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div class="b" style="width: 136px; height: 12px"></div>
+          <div class="b" style="width: 96px; height: 26px"></div>
+        </div>
+        <div class="ls-tiles">
+          <div class="ls-tile"></div>
+          <div class="ls-tile"></div>
+          <div class="ls-tile"></div>
+        </div>
+        <div class="ls-list">
+          <div class="b" style="width: 84px; height: 13px; margin: 0 2px"></div>
+          <div class="ls-box">
+            <div class="ls-item">
+              <div class="b c" style="width: 18px; height: 18px"></div>
+              <div class="ls-lines">
+                <div class="b" style="width: 58%; height: 12px"></div>
+                <div class="b" style="width: 40%; height: 10px"></div>
+              </div>
+            </div>
+            <div class="ls-item">
+              <div class="b c" style="width: 18px; height: 18px"></div>
+              <div class="ls-lines">
+                <div class="b" style="width: 46%; height: 12px"></div>
+                <div class="b" style="width: 52%; height: 10px"></div>
+              </div>
+            </div>
+            <div class="ls-item">
+              <div class="b c" style="width: 18px; height: 18px"></div>
+              <div class="ls-lines">
+                <div class="b" style="width: 52%; height: 12px"></div>
+                <div class="b" style="width: 34%; height: 10px"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ls-list">
+          <div
+            class="b"
+            style="width: 104px; height: 13px; margin: 0 2px"
+          ></div>
+          <div class="ls-box">
+            <div class="ls-item">
+              <div class="b c" style="width: 18px; height: 18px"></div>
+              <div class="ls-lines">
+                <div class="b" style="width: 50%; height: 12px"></div>
+                <div class="b" style="width: 44%; height: 10px"></div>
+              </div>
+            </div>
+            <div class="ls-item">
+              <div class="b c" style="width: 18px; height: 18px"></div>
+              <div class="ls-lines">
+                <div class="b" style="width: 62%; height: 12px"></div>
+                <div class="b" style="width: 30%; height: 10px"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ls-tabbar">
+        <div class="ls-tab">
+          <div class="b" style="width: 22px; height: 22px"></div>
+          <div class="b" style="width: 34px; height: 8px"></div>
+        </div>
+        <div class="ls-tab">
+          <div class="b" style="width: 22px; height: 22px"></div>
+          <div class="b" style="width: 38px; height: 8px"></div>
+        </div>
+        <div class="ls-add"></div>
+        <div class="ls-tab">
+          <div class="b" style="width: 22px; height: 22px"></div>
+          <div class="b" style="width: 44px; height: 8px"></div>
+        </div>
+        <div class="ls-tab">
+          <div class="b" style="width: 22px; height: 22px"></div>
+          <div class="b" style="width: 36px; height: 8px"></div>
+        </div>
+      </div>
+      <div class="ls-desktop">
+        <div class="ls-side">
+          <div class="ls-row" style="height: 28px">
+            <div class="b" style="width: 22px; height: 22px"></div>
+            <div class="b" style="width: 120px; height: 14px"></div>
+          </div>
+          <div class="b" style="width: 150px; height: 12px"></div>
+          <div class="b" style="width: 110px; height: 12px"></div>
+          <div
+            class="b"
+            style="width: 60px; height: 10px; margin-top: 10px"
+          ></div>
+          <div class="b" style="width: 120px; height: 12px"></div>
+          <div class="b" style="width: 130px; height: 12px"></div>
+          <div class="b" style="width: 110px; height: 12px"></div>
+        </div>
+        <div class="ls-panel"><div class="ls-bar"></div></div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/client/main.tsx"></script>
   </body>

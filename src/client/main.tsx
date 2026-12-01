@@ -11,6 +11,7 @@ import { RouteError } from "./components/app/route-error";
 import { RoutePending } from "./components/app/route-pending";
 import { ApiClientError } from "./lib/api";
 import { dialogAwareScrollRestoration } from "./lib/dialog-scroll";
+import { finishLaunch } from "./lib/launch";
 import {
   listenForBrowserTransitions,
   pageTransitionTypes,
@@ -44,6 +45,10 @@ const queryClient = new QueryClient({
 
 const scroll = dialogAwareScrollRestoration();
 
+/** A slow navigation shows the pending view after this long. */
+const PENDING_MS = 800;
+const FIRST_LOAD_PENDING_MS = 60_000;
+
 const router = createRouter({
   context: { queryClient },
   defaultErrorComponent: RouteError,
@@ -51,7 +56,10 @@ const router = createRouter({
   // only a slow load swaps in the pending view.
   defaultPendingComponent: RoutePending,
   defaultPendingMinMs: 300,
-  defaultPendingMs: 800,
+  // The first load sits under the launch screen (index.html), so it never
+  // swaps in a pending view (which would then be held for its minimum time);
+  // later loads use PENDING_MS.
+  defaultPendingMs: FIRST_LOAD_PENDING_MS,
   defaultPreload: "intent",
   // A search-only change (opening a dialog) hands pages the same search object,
   // so they do not render again behind it.
@@ -70,6 +78,21 @@ const router = createRouter({
 });
 
 scroll.track(router);
+
+/** Never keep the launch screen up for good (a failed script, a stuck request). */
+const LAUNCH_FALLBACK_MS = 10_000;
+
+// The first page (or the sign-in screen) has loaded: show it. Two frames, so
+// it has painted under the launch screen before that fades.
+const stopWatchingLaunch = router.subscribe("onResolved", () => {
+  stopWatchingLaunch();
+  router.update({ ...router.options, defaultPendingMs: PENDING_MS });
+  requestAnimationFrame(() => {
+    requestAnimationFrame(finishLaunch);
+  });
+});
+
+setTimeout(finishLaunch, LAUNCH_FALLBACK_MS);
 
 declare module "@tanstack/react-router" {
   interface Register {

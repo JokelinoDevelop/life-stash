@@ -26,3 +26,42 @@
     // THEME_COLORS in src/client/app/theme-colors.ts (the phone canvas).
     ?.setAttribute("content", dark ? "#070709" : "#f2f2f4");
 }
+
+// Start the data the opened page needs while the app's scripts download, so
+// it's ready when they arrive instead of starting after them (index.html
+// preloads the account requests for every page). Only the module homes,
+// without filters, whose requests have fixed URLs: keep each list in step
+// with that route's loader. A wasted preload (signed out) is harmless.
+{
+  const PAGE_DATA = new Map([
+    [
+      "/",
+      [
+        "/api/garage/overview",
+        "/api/garage/cars?includeArchived=false",
+        "/api/fitness/overview",
+        "/api/finances/overview",
+      ],
+    ],
+    [
+      "/garage",
+      ["/api/garage/cars?includeArchived=false", "/api/garage/overview"],
+    ],
+    ["/finances", ["/api/finances/overview", "/api/finances/settings"]],
+    ["/fitness", ["/api/fitness/overview"]],
+  ]);
+
+  const urls =
+    window.location.search === ""
+      ? (PAGE_DATA.get(window.location.pathname) ?? [])
+      : [];
+
+  for (const url of urls) {
+    const link = document.createElement("link");
+    link.rel = "preload";
+    link.as = "fetch";
+    link.crossOrigin = "anonymous";
+    link.href = url;
+    document.head.append(link);
+  }
+}

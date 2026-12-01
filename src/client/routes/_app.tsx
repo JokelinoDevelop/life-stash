@@ -12,6 +12,11 @@ export const Route = createFileRoute("/_app")({
     .extend(financeDialogSearchFields)
     .extend(fitnessDialogSearchFields),
   beforeLoad: async ({ context, location }) => {
+    // Both start at once (index.html preloads them before the scripts run);
+    // preferences only matter once we know someone is signed in.
+    context.queryClient.query(preferencesQuery).catch(() => {
+      // Signed out: the redirect below handles it.
+    });
     const status = await context.queryClient.query(authStatusQuery);
 
     if (status.setupRequired) {
