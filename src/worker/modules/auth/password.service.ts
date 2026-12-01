@@ -48,25 +48,17 @@ const lock = async (db: Db, userId: string): Promise<void> => {
     .where(eq(users.id, userId));
 };
 
-/** Checks email + password and returns the user id; locks the account after repeated failures. */
-export const signInWithPassword = async (
+type PasswordUser = Pick<
+  typeof users.$inferSelect,
+  "id" | "loginLockedUntil" | "passwordHash"
+>;
+
+/** Checks a known user's password, counting failures towards the lockout. */
+const checkPassword = async (
   db: Db,
-  email: string,
+  user: PasswordUser,
   password: string
 ): Promise<string> => {
-  const [user] = await db
-    .select()
-    .from(users)
-    .where(eq(users.email, email))
-    .limit(1);
-
-  if (!user) {
-    // Same work as a real check, so timing doesn't reveal which emails exist.
-    await verifyPassword(password, DUMMY_PASSWORD_HASH);
-
-    throw unauthorized();
-  }
-
   if (
     user.loginLockedUntil !== null &&
     user.loginLockedUntil > new Date().toISOString()
@@ -103,6 +95,51 @@ export const signInWithPassword = async (
     .where(eq(users.id, user.id));
 
   return user.id;
+};
+
+/** App lock: checks the signed-in user's own password (same lockout as sign-in). */
+export const verifyOwnPassword = async (
+  db: Db,
+  userId: string,
+  password: string
+): Promise<void> => {
+  const [user] = await db
+    .select({
+      id: users.id,
+      loginLockedUntil: users.loginLockedUntil,
+      passwordHash: users.passwordHash,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  if (!user) {
+    throw unauthorized();
+  }
+
+  await checkPassword(db, user, password);
+};
+
+/** Checks email + password and returns the user id; locks the account after repeated failures. */
+export const signInWithPassword = async (
+  db: Db,
+  email: string,
+  password: string
+): Promise<string> => {
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
+
+  if (!user) {
+    // Same work as a real check, so timing doesn't reveal which emails exist.
+    await verifyPassword(password, DUMMY_PASSWORD_HASH);
+
+    throw unauthorized();
+  }
+
+  return await checkPassword(db, user, password);
 };
 
 const isRecent = (auth: AuthContext): boolean =>

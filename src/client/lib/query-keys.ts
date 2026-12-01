@@ -3,6 +3,7 @@ export const queryKeys = {
   admin: ["admin"] as const,
   adminInvites: ["admin", "invites"] as const,
   adminUsers: ["admin", "users"] as const,
+  appLock: ["account", "app-lock"] as const,
   authStatus: ["auth", "status"] as const,
   config: ["config"] as const,
   credentials: ["account", "credentials"] as const,

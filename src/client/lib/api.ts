@@ -13,6 +13,7 @@ export type ApiErrorCode =
   | "conflict"
   | "forbidden"
   | "internal"
+  | "locked"
   | "network"
   | "not_configured"
   | "not_found"
@@ -26,6 +27,7 @@ export type ApiErrorCode =
 
 export const ACCOUNT_ERROR_CODES = [
   "account.already_member",
+  "account.app_lock_needs_passkey",
   "account.cannot_change_self",
   "account.email_taken",
   "account.invite_invalid",
@@ -90,6 +92,7 @@ const ERROR_CODES: readonly ApiErrorCode[] = [
   "conflict",
   "forbidden",
   "internal",
+  "locked",
   "not_configured",
   "not_found",
   "rate_limited",

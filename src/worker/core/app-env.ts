@@ -9,6 +9,10 @@ export interface AuthContext {
   householdId: string;
   /** May invite people and manage accounts (`/api/admin`). */
   isAdmin: boolean;
+  /** App lock is on for this browser. */
+  lockEnabled: boolean;
+  /** App lock is on and the session has been quiet too long: only unlock routes answer. */
+  locked: boolean;
   /** When this session was created; recent sign-ins may change credentials without re-entry. */
   sessionCreatedAt: string;
 }

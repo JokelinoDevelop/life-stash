@@ -93,7 +93,9 @@
     "alreadyMember": "They're already in your household.",
     "cannotChangeSelf": "You can't do that to your own account.",
     "emailTaken": "That email is already in use.",
-    "inviteInvalid": "This invite link is invalid, expired or already used."
+    "inviteInvalid": "This invite link is invalid, expired or already used.",
+    "locked": "The app is locked. Unlock it to continue.",
+    "appLockNeedsPasskey": "Add a passkey on this device first."
   },
   "confirmDelete": {
     "title": "Delete this?",

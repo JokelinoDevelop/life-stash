@@ -24,6 +24,8 @@ type MessageKey =
   | "errors.validation"
   | "errors.rateLimited"
   | "errors.reauthRequired"
+  | "errors.locked"
+  | "errors.appLockNeedsPasskey"
   | "errors.alreadyMember"
   | "errors.cannotChangeSelf"
   | "errors.emailTaken"
@@ -31,6 +33,7 @@ type MessageKey =
 
 const ACCOUNT_MESSAGES = {
   "account.already_member": "errors.alreadyMember",
+  "account.app_lock_needs_passkey": "errors.appLockNeedsPasskey",
   "account.cannot_change_self": "errors.cannotChangeSelf",
   "account.email_taken": "errors.emailTaken",
   "account.invite_invalid": "errors.inviteInvalid",
@@ -81,6 +84,7 @@ const MESSAGE_FOR_CODE: Record<
   conflict: "server",
   forbidden: GENERIC,
   internal: GENERIC,
+  locked: "errors.locked",
   network: "errors.network",
   not_configured: "errors.notConfigured",
   not_found: "errors.notFound",

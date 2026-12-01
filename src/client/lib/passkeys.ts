@@ -119,6 +119,25 @@ export const signInWithPasskey = async (): Promise<void> => {
   );
 };
 
+/** App lock: one of your passkeys, with the device checking your fingerprint, face or PIN. */
+export const unlockWithPasskey = async (): Promise<void> => {
+  assertSupported();
+
+  const { challengeId, options } = await unwrap(
+    api.auth.unlock.options.$post()
+  );
+
+  const response = await startAuthentication({
+    optionsJSON: withoutExtensions(options),
+  }).catch((error: unknown) => {
+    throw toPasskeyError(error);
+  });
+
+  await unwrap(
+    api.auth.unlock.verify.$post({ json: { challengeId, response } })
+  );
+};
+
 export const addPasskey = async (): Promise<void> => {
   assertSupported();
 

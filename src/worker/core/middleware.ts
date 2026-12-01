@@ -1,3 +1,4 @@
+import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 
 import type { AppEnv, PublicEnv } from "./app-env";
@@ -17,11 +18,18 @@ export const withDb = createMiddleware<PublicEnv>(async (c, next) => {
   await next();
 });
 
-export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
+const authenticate = async (
+  c: Context<AppEnv>,
+  options: { allowLocked: boolean }
+): Promise<void> => {
   const auth = await readSession(c, c.var.db);
 
   if (!auth) {
     throw unauthorized();
+  }
+
+  if (auth.locked && !options.allowLocked) {
+    throw new ApiError(423, "locked", "Unlock the app to continue");
   }
 
   c.set("auth", auth);
@@ -37,7 +45,16 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
       userId: auth.userId,
     })
   );
+};
 
+export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
+  await authenticate(c, { allowLocked: false });
+  await next();
+});
+
+/** Like `requireAuth`, but also lets a locked session through (only for unlocking). */
+export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
+  await authenticate(c, { allowLocked: true });
   await next();
 });
 

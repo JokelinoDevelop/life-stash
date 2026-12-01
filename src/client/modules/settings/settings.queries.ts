@@ -15,6 +15,12 @@ export const passkeysQuery = queryOptions({
   queryKey: queryKeys.passkeys,
 });
 
+/** App lock on this browser. */
+export const appLockQuery = queryOptions({
+  queryFn: async () => await unwrap(api.account["app-lock"].$get()),
+  queryKey: queryKeys.appLock,
+});
+
 export const recoveryCodesQuery = queryOptions({
   queryFn: async () => await unwrap(api.account["recovery-codes"].$get()),
   queryKey: queryKeys.recoveryCodes,

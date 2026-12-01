@@ -88,7 +88,13 @@
     "codesLeft_one": "{{count}} left",
     "codesLeft_other": "{{count}} left",
     "passkeysHelp": "Sign in with Face ID, a fingerprint or your phone instead of a password.",
-    "recoveryHelp": "One-time codes for when you can't use a passkey or password. Keep them somewhere safe."
+    "recoveryHelp": "One-time codes for when you can't use a passkey or password. Keep them somewhere safe.",
+    "appLock": "Fingerprint to open",
+    "appLockHint_one": "On this device, ask for your fingerprint, face or PIN after {{count}} minute away.",
+    "appLockHint_other": "On this device, ask for your fingerprint, face or PIN after {{count}} minutes away.",
+    "appLockNeedsPasskey": "Add a passkey first.",
+    "appLockOn": "Fingerprint lock is on",
+    "appLockOff": "Fingerprint lock is off"
   },
   "export": {
     "title": "Backup & export",

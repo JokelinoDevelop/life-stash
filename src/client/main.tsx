@@ -1,6 +1,6 @@
 import "./styles.css";
 import "./i18n";
-import { QueryClient } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -10,6 +10,7 @@ import { applyDensity, readDensity } from "./app/density";
 import { RouteError } from "./components/app/route-error";
 import { RoutePending } from "./components/app/route-pending";
 import { ApiClientError } from "./lib/api";
+import { markLocked } from "./lib/app-lock";
 import { dialogAwareScrollRestoration } from "./lib/dialog-scroll";
 import { finishLaunch } from "./lib/launch";
 import {
@@ -26,7 +27,16 @@ const supportsViewTransitionTypes = () =>
 
 listenForBrowserTransitions();
 
-const queryClient = new QueryClient({
+/** App lock: any request refused as locked brings up the lock screen. */
+const onApiError = (error: Error) => {
+  if (error instanceof ApiClientError && error.code === "locked") {
+    markLocked(queryClient);
+  }
+};
+
+const queryClient: QueryClient = new QueryClient({
+  mutationCache: new MutationCache({ onError: onApiError }),
+  queryCache: new QueryCache({ onError: onApiError }),
   defaultOptions: {
     queries: {
       retry: (failureCount, error) =>

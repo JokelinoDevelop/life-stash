@@ -11,7 +11,7 @@ All ids are random UUIDs (text). Timestamps are ISO-8601 UTC strings. Calendar d
 | `invites` | id, token_hash (unique, sha256 of the link token), household_id? (set: joins that household; null: a new household on accept), name?, created_by_user_id, expires_at (7 days), used_at?, used_by_user_id?, created_at |
 | `user_preferences` | user_id (pk), locale (`en`/`mk`), distance_unit (`km`/`mi`), currency, time_zone, odometer_nudge_weeks, fitness_reminders (bool, default true: the morning training push) |
 | `passkeys` | id (credential id), user_id, public_key, counter, transports, device_name, created_at, last_used_at |
-| `sessions` | id (sha256 of token), user_id, expires_at, created_at |
+| `sessions` | id (sha256 of token), user_id, expires_at, created_at, lock_enabled (app lock on this browser), last_active_at (last request while unlocked) |
 | `auth_challenges` | id, challenge, purpose (`register`/`login`/`add-passkey`), user_id?, expires_at |
 | `recovery_codes` | id, user_id, code_hash, used_at |
 | `push_subscriptions` | id, user_id, endpoint (unique), p256dh, auth, created_at |

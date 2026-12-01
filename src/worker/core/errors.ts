@@ -7,6 +7,8 @@ export type ApiErrorCode =
   | "bad_request"
   | "conflict"
   | "forbidden"
+  /** App lock: unlock with a fingerprint (passkey) or password first. */
+  | "locked"
   | "not_found"
   | "not_configured"
   | "rate_limited"
@@ -21,6 +23,7 @@ export type ApiErrorCode =
 /** Account and invite error codes; the client translates each one (`errors.*` in common). */
 export type AccountErrorCode =
   | "account.already_member"
+  | "account.app_lock_needs_passkey"
   | "account.cannot_change_self"
   | "account.email_taken"
   | "account.invite_invalid";

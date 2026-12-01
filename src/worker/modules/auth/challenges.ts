@@ -4,7 +4,7 @@ import type { Db } from "../../core/db";
 import { badRequest } from "../../core/errors";
 import { authChallenges } from "../../db/schema/core";
 
-type Purpose = "register" | "login" | "add-passkey";
+type Purpose = "register" | "login" | "add-passkey" | "unlock";
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 

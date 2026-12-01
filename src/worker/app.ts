@@ -10,6 +10,10 @@ import { authRateLimit } from "./core/rate-limit";
 import { adminController } from "./modules/admin/admin.controller";
 import { publicInvitesController } from "./modules/admin/invites.controller";
 import {
+  accountAppLockRoutes,
+  unlockRoutes,
+} from "./modules/auth/app-lock.routes";
+import {
   accountPasswordRoutes,
   publicPasswordRoutes,
 } from "./modules/auth/password.routes";
@@ -54,9 +58,11 @@ export const app = new Hono<PublicEnv>()
   .route("/auth", publicAuthRoutes)
   .route("/auth", publicPasswordRoutes)
   .route("/auth", publicInvitesController)
+  .route("/auth", unlockRoutes)
   .route("/admin", adminController)
   .route("/account", accountRoutes)
   .route("/account", accountPasswordRoutes)
+  .route("/account", accountAppLockRoutes)
   .route("/config", configRoutes)
   .route("/version", versionRoutes)
   .route("/", privateRoutes);

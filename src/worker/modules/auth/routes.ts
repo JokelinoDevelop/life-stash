@@ -5,6 +5,7 @@ import type { AppEnv, PublicEnv } from "../../core/app-env";
 import { badRequest, notFound, unauthorized } from "../../core/errors";
 import { requireAuth } from "../../core/middleware";
 import {
+  APP_LOCK_IDLE_MINUTES,
   createSession,
   destroySession,
   endOtherSessions,
@@ -66,6 +67,9 @@ export const publicAuthRoutes = new Hono<PublicEnv>()
       : [];
 
     const body: StatusResponse = {
+      lockAfterMinutes:
+        session?.lockEnabled === true ? APP_LOCK_IDLE_MINUTES : null,
+      locked: session?.locked ?? false,
       setupRequired: await isSetupRequired(c.var.db),
       user: user ?? null,
     };
@@ -115,7 +119,7 @@ export const publicAuthRoutes = new Hono<PublicEnv>()
       c.var.db,
       relyingPartyFor(c.req.url),
       response,
-      stored.challenge
+      { expectedChallenge: stored.challenge }
     );
 
     await createSession(c, c.var.db, userId);

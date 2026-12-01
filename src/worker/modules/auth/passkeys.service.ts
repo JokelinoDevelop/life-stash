@@ -78,12 +78,39 @@ export const authenticationOptions = async (rp: RelyingParty) =>
     userVerification: "preferred",
   });
 
+/**
+ * App lock: only this user's passkeys, and the device must check who is holding it
+ * (fingerprint, face or device PIN).
+ */
+export const unlockOptions = async (
+  db: Db,
+  rp: RelyingParty,
+  userId: string
+) => {
+  const rows = await db
+    .select({ id: passkeys.id, transports: passkeys.transports })
+    .from(passkeys)
+    .where(eq(passkeys.userId, userId));
+
+  return await generateAuthenticationOptions({
+    allowCredentials: rows.map((row) => ({
+      id: row.id,
+      transports: row.transports?.split(","),
+    })),
+    rpID: rp.rpID,
+    userVerification: "required",
+  });
+};
+
 /** Verifies a login assertion and returns the user id of the passkey owner. */
 export const verifyAuthentication = async (
   db: Db,
   rp: RelyingParty,
   response: AuthenticationResponseJSON,
-  expectedChallenge: string
+  {
+    expectedChallenge,
+    requireUserVerification = false,
+  }: { expectedChallenge: string; requireUserVerification?: boolean }
 ): Promise<string> => {
   const [stored] = await db
     .select()
@@ -104,7 +131,7 @@ export const verifyAuthentication = async (
     },
     expectedOrigin: rp.origin,
     expectedRPID: rp.rpID,
-    requireUserVerification: false,
+    requireUserVerification,
     expectedChallenge,
     response,
   }).catch(() => null);

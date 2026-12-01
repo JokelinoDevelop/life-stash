@@ -102,6 +102,12 @@ export const sessions = sqliteTable(
     createdAt: createdAt(),
     expiresAt: text("expires_at").notNull(),
     id: text("id").primaryKey(),
+    /** Last request while unlocked; app lock re-locks the session after a quiet spell. */
+    lastActiveAt: text("last_active_at"),
+    /** App lock: this browser asks for a fingerprint (passkey) or password to open. */
+    lockEnabled: integer("lock_enabled", { mode: "boolean" })
+      .notNull()
+      .default(false),
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -114,7 +120,7 @@ export const authChallenges = sqliteTable("auth_challenges", {
   expiresAt: text("expires_at").notNull(),
   id: id(),
   purpose: text("purpose", {
-    enum: ["register", "login", "add-passkey"],
+    enum: ["register", "login", "add-passkey", "unlock"],
   }).notNull(),
   userId: text("user_id"),
 });

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { ResponsiveDialog } from "@/components/app/responsive-dialog";
 
+import { AppLockRow } from "./app-lock-row";
 import { CredentialsSheet } from "./credentials-sheet";
 import { PasskeysSection } from "./passkeys-section";
 import { LOW_CODES, RecoveryCodesSection } from "./recovery-codes-section";
@@ -91,6 +92,7 @@ export const SecurityCard = () => {
           )
         }
       />
+      <AppLockRow />
       <CredentialsSheet onOpenChange={close} open={sheet === "password"} />
       <ResponsiveDialog
         onOpenChange={close}
