@@ -411,6 +411,8 @@
       "note": "Note on the invoice",
       "notePlaceholder": "Thank you for your business",
       "noteHint": "Printed under the lines.",
+      "showPayment": "Show payment details",
+      "showPaymentHint": "Your name, address and bank details at the bottom.",
       "privateNotesHint": "Only you see these.",
       "issueDownload": "Issue & download",
       "preview": "Preview",

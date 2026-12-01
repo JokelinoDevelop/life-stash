@@ -48,6 +48,7 @@ const INPUT: InvoiceInput = {
   projectId: null,
   purchaseOrder: null,
   shippingMinor: 0,
+  showPayment: true,
 };
 
 interface FakeInvoices extends InvoicesRepositoryPort {
@@ -114,6 +115,7 @@ const fakeInvoices = (lineStore: LineStore): FakeInvoices => {
         projectId: values.projectId ?? null,
         purchaseOrder: values.purchaseOrder ?? null,
         shippingMinor: values.shippingMinor ?? 0,
+        showPayment: values.showPayment ?? true,
       };
 
       rows.push(row);

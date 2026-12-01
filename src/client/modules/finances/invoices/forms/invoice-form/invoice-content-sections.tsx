@@ -56,6 +56,20 @@ export const InvoiceNotesSection = withForm({
       <FormSection>
         <FieldGroup>
           <form.Subscribe selector={(state) => state.values.mode}>
+            {(mode) =>
+              mode === "itemised" && (
+                <form.AppField name="showPayment">
+                  {(field) => (
+                    <field.SwitchField
+                      description={t("invoices.editor.showPaymentHint")}
+                      label={t("invoices.editor.showPayment")}
+                    />
+                  )}
+                </form.AppField>
+              )
+            }
+          </form.Subscribe>
+          <form.Subscribe selector={(state) => state.values.mode}>
             {(mode) => (
               <form.AppField name="description">
                 {(field) =>

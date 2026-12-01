@@ -96,6 +96,8 @@ export const invoiceFormSchema = z
     purchaseOrder: optionalText(60),
     /** Itemised only: added after VAT; empty is none. */
     shipping: z.string().trim(),
+    /** Itemised only: print the payment block (your name, address, bank details). */
+    showPayment: z.boolean(),
   })
   .superRefine((values, ctx) => {
     if (values.mode === "recorded") {

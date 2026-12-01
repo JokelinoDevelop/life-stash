@@ -43,6 +43,7 @@ export const toPdfData = (document: InvoiceDocument): InvoicePdfData => ({
   periodEnd: document.periodEnd,
   periodStart: document.periodStart,
   purchaseOrder: document.purchaseOrder,
+  showPayment: document.showPayment,
   totals: document.totals,
 });
 

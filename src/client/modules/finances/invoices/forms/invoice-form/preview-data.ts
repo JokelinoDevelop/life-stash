@@ -66,6 +66,7 @@ export const previewPdfData = (
     periodEnd: bounds?.end ?? null,
     periodStart: bounds?.start ?? null,
     purchaseOrder: emptyToNull(values.purchaseOrder),
+    showPayment: values.showPayment,
     totals: priced.totals,
   };
 };

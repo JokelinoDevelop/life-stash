@@ -42,6 +42,8 @@ export const createInvoiceRequest = z
     purchaseOrder: optionalText(60).default(null),
     /** Itemised invoices: shipping, added after VAT. */
     shippingMinor: z.number().int().min(0).max(10_000_000_000).default(0),
+    /** Print the payment block (your name, address and bank details). */
+    showPayment: z.boolean().default(true),
   })
   .refine((input) => input.lines.length > 0 || input.amountMinor > 0, {
     message: "A recorded invoice needs an amount",

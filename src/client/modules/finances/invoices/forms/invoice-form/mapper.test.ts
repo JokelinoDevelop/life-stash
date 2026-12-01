@@ -44,6 +44,7 @@ const DETAIL: InvoiceDetail = {
   periodStart: "2026-09-01",
   projectId: null,
   purchaseOrder: null,
+  showPayment: true,
   shippingMinor: 0,
   projectName: null,
   sentAt: "2026-09-30",

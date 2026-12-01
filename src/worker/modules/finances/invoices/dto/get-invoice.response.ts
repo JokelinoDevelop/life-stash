@@ -18,6 +18,7 @@ export interface GetInvoiceResponse {
     periodEnd: string | null;
     purchaseOrder: string | null;
     shippingMinor: number;
+    showPayment: boolean;
     description: string | null;
     amountMinor: number;
     currency: Currency;
@@ -90,6 +91,7 @@ export const toGetInvoiceResponse = (
     purchaseOrder: detail.purchaseOrder,
     sentAt: detail.sentAt,
     shippingMinor: detail.shippingMinor,
+    showPayment: detail.showPayment,
     status: detail.displayStatus,
     voidedAt: detail.voidedAt,
     transaction:

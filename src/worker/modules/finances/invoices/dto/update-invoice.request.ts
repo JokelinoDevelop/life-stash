@@ -43,4 +43,6 @@ export const updateInvoiceRequest = z.object({
   purchaseOrder: optionalText(60).optional(),
   /** Itemised invoices: shipping, added after VAT (the amount is recomputed). */
   shippingMinor: z.number().int().min(0).max(10_000_000_000).optional(),
+  /** Print the payment block (your name, address and bank details). */
+  showPayment: z.boolean().optional(),
 });

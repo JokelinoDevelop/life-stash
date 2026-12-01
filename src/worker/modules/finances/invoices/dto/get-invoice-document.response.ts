@@ -18,6 +18,8 @@ export interface GetInvoiceDocumentResponse {
     periodStart: string | null;
     periodEnd: string | null;
     purchaseOrder: string | null;
+    /** Print the payment block (account owner, address, bank details). */
+    showPayment: boolean;
     /** Printed under the lines. */
     note: string | null;
     issuer: {
@@ -113,6 +115,7 @@ export const toGetInvoiceDocumentResponse = ({
     periodEnd: invoice.periodEnd,
     periodStart: invoice.periodStart,
     purchaseOrder: invoice.purchaseOrder,
+    showPayment: invoice.showPayment,
     status: invoice.status,
     totals: {
       shippingMinor: totals.shippingMinor,

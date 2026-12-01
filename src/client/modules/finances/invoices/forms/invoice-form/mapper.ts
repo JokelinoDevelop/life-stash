@@ -121,6 +121,7 @@ export const invoiceFormDefaults = (context: {
   projectId: NO_PERIOD,
   purchaseOrder: "",
   shipping: "",
+  showPayment: true,
 });
 
 export const invoiceToFormValues = (
@@ -148,6 +149,7 @@ export const invoiceToFormValues = (
   purchaseOrder: invoice.purchaseOrder ?? "",
   shipping:
     invoice.shippingMinor === 0 ? "" : String(toMajor(invoice.shippingMinor)),
+  showPayment: invoice.showPayment,
 });
 
 /**
@@ -224,6 +226,7 @@ const toBody = (values: InvoiceFormValues) => {
     projectId: values.projectId === NO_PERIOD ? null : values.projectId,
     purchaseOrder: emptyToNull(values.purchaseOrder),
     shippingMinor: itemised ? parseShipping(values.shipping) : 0,
+    showPayment: values.showPayment,
   };
 };
 

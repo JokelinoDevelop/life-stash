@@ -25,6 +25,8 @@ export interface InvoiceInput {
   purchaseOrder: string | null;
   /** Itemised only: added after VAT. */
   shippingMinor: number;
+  /** Print the payment block on the PDF. */
+  showPayment: boolean;
 }
 
 export interface InvoiceListRow extends InvoiceWithClient {

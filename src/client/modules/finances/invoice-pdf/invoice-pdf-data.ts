@@ -16,6 +16,8 @@ export interface InvoicePdfData {
   periodEnd: string | null;
   /** The client's purchase order number. */
   purchaseOrder: string | null;
+  /** Print the payment block (account owner, address, bank details). */
+  showPayment: boolean;
   /** Printed under the lines. */
   note: string | null;
   issuer: {

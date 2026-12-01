@@ -146,6 +146,10 @@ export const financeInvoices = sqliteTable(
     purchaseOrder: text("purchase_order"),
     /** The day it was marked sent (YYYY-MM-DD). */
     sentAt: text("sent_at"),
+    /** Print the payment block (account owner, address, bank details) on the PDF. */
+    showPayment: integer("show_payment", { mode: "boolean" })
+      .notNull()
+      .default(true),
     /** Itemised invoices: shipping added after VAT (untaxed). */
     shippingMinor: integer("shipping_minor").notNull().default(0),
     status: text("status", { enum: ["draft", "sent", "paid", "void"] })

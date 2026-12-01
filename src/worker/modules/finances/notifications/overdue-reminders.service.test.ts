@@ -33,6 +33,7 @@ const invoice = (overrides: Partial<InvoiceWithClient>): InvoiceWithClient => ({
   purchaseOrder: null,
   sentAt: "2026-10-22",
   shippingMinor: 0,
+  showPayment: true,
   status: "sent",
   updatedAt: "2026-10-22T10:00:00Z",
   voidedAt: null,

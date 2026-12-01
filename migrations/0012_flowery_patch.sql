@@ -1,0 +1,1 @@
+ALTER TABLE `finance_invoices` ADD `show_payment` integer DEFAULT true NOT NULL;

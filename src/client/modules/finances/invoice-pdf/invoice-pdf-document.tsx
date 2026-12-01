@@ -263,7 +263,8 @@ const PaymentAndNote = ({ data, labels }: Omit<SectionProps, "format">) => {
     { label: labels.swift, value: issuer?.swift },
   ]);
 
-  const hasBank = present(issuer?.iban) || present(issuer?.bankName);
+  const hasBank =
+    data.showPayment && (present(issuer?.iban) || present(issuer?.bankName));
 
   return (
     <>
