@@ -1,12 +1,15 @@
 import { addMonths } from "@shared/domain/dates";
 import { defaultDueDate } from "@shared/domain/finances/invoices";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 
+import { useIsDesktop } from "@/components/app/responsive-dialog";
 import { FormSection } from "@/components/form/dialog-form";
 import { withForm } from "@/components/form/form-hook";
 import { FieldGroup } from "@/components/ui/field";
 
 import { useMonthLabel } from "../../../transactions/month-band";
+import { InvoiceClientPicker } from "./invoice-client-picker";
 import { INVOICE_FORM_TEMPLATE, NO_PERIOD } from "./mapper";
 import type { InvoiceClientOption, InvoiceProjectOption } from "./mapper";
 
@@ -32,8 +35,6 @@ const NO_CLIENTS: readonly InvoiceClientOption[] = [];
 const noNumber = (): string | null => null;
 
 const NO_PROJECTS: readonly InvoiceProjectOption[] = [];
-
-const defaultTerms = (_clientId: string): number => 30;
 
 /** The client's purchase order number, printed on the invoice. */
 const InvoicePurchaseOrderField = withForm({
@@ -86,6 +87,21 @@ const InvoicePeriodField = withForm({
   },
 });
 
+/** "EUR · pays within 14 days · Written in English" under the chosen client. */
+const clientHint = (
+  t: TFunction<"finances">,
+  client: InvoiceClientOption
+): string =>
+  [
+    client.paymentTermsDays === 0
+      ? t("invoices.form.clientHintNow", { currency: client.currency })
+      : t("invoices.form.clientHint", {
+          currency: client.currency,
+          days: client.paymentTermsDays,
+        }),
+    t(`invoices.editor.writtenIn.${client.invoiceLanguage}`),
+  ].join(" · ");
+
 type ClientSectionPart = "all" | "client" | "details";
 
 const allParts = (): ClientSectionPart => "all";
@@ -114,6 +130,7 @@ export const InvoiceClientSection = withForm({
     projects,
   }) {
     const { t } = useTranslation("finances");
+    const isDesktop = useIsDesktop();
 
     return (
       <FormSection>
@@ -153,21 +170,29 @@ export const InvoiceClientSection = withForm({
                   (row) => row.id === field.state.value
                 );
 
+                const hint =
+                  client === undefined ? undefined : clientHint(t, client);
+
+                if (!isDesktop) {
+                  const invalid =
+                    field.state.meta.isTouched && !field.state.meta.isValid;
+
+                  return (
+                    <InvoiceClientPicker
+                      clients={clients}
+                      description={hint}
+                      errors={field.state.meta.errors}
+                      invalid={invalid}
+                      onBlur={field.handleBlur}
+                      onChange={field.handleChange}
+                      value={field.state.value}
+                    />
+                  );
+                }
+
                 return (
                   <field.SelectField
-                    description={
-                      client === undefined
-                        ? undefined
-                        : [
-                            t("invoices.form.clientHint", {
-                              currency: client.currency,
-                              days: client.paymentTermsDays,
-                            }),
-                            t(
-                              `invoices.editor.writtenIn.${client.invoiceLanguage}`
-                            ),
-                          ].join(" · ")
-                    }
+                    description={hint}
                     label={t("invoices.form.client")}
                     options={clients.map((row) => ({
                       label: row.name,
@@ -208,50 +233,6 @@ export const InvoiceClientSection = withForm({
             <InvoiceProjectField form={form} projects={projects} />
           )}
         </FieldGroup>
-      </FormSection>
-    );
-  },
-});
-
-export const InvoiceDatesSection = withForm({
-  defaultValues: INVOICE_FORM_TEMPLATE,
-  props: { termsOf: defaultTerms },
-  render: function InvoiceDatesSectionRender({ form, termsOf }) {
-    const { t } = useTranslation("finances");
-
-    return (
-      <FormSection>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <form.AppField
-            listeners={{
-              onChange: ({ value }) => {
-                form.setFieldValue(
-                  "dueDate",
-                  defaultDueDate(value, termsOf(form.getFieldValue("clientId")))
-                );
-              },
-            }}
-            name="issueDate"
-          >
-            {(field) => (
-              <field.DateField label={t("invoices.form.issueDate")} />
-            )}
-          </form.AppField>
-          <form.Subscribe selector={(state) => state.values.clientId}>
-            {(clientId) => (
-              <form.AppField name="dueDate">
-                {(field) => (
-                  <field.DateField
-                    description={t("invoices.form.dueHint", {
-                      days: termsOf(clientId),
-                    })}
-                    label={t("invoices.form.dueDate")}
-                  />
-                )}
-              </form.AppField>
-            )}
-          </form.Subscribe>
-        </div>
       </FormSection>
     );
   },

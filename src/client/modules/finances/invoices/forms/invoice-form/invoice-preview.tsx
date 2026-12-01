@@ -56,8 +56,16 @@ const loadPageDrawer = async () => {
  * Pages are drawn with pdf.js onto canvases off screen and swapped in only once painted, so
  * the previous drawing stays put until the next one is ready (no viewer reload, no flash).
  */
-export const InvoicePreview = ({ data }: { data: InvoicePdfData }) => {
+export const InvoicePreview = ({
+  data,
+  zoomable = false,
+}: {
+  data: InvoicePdfData;
+  /** Phones: tighter gutters, and a tap on the page zooms in to read it (and back out). */
+  zoomable?: boolean;
+}) => {
   const { t } = useTranslation("finances");
+  const [zoomed, setZoomed] = useState(false);
   const render = useInvoicePdfRenderer();
   const [state, setState] = useState<PreviewState>("loading");
   const pane = useRef<HTMLElement>(null);
@@ -117,17 +125,47 @@ export const InvoicePreview = ({ data }: { data: InvoicePdfData }) => {
 
   const label = t("invoices.editor.previewLabel");
 
+  // Filled with canvases outside React (see `draw`).
+  const sheets = (
+    <div
+      className={cn(
+        "flex flex-col gap-4",
+        zoomable ? "p-3" : "p-6",
+        state !== "ready" && "hidden"
+      )}
+      ref={pages}
+    />
+  );
+
   return (
     <aside
       aria-label={label}
-      className="bg-muted relative flex min-w-0 flex-1 flex-col overflow-y-auto"
+      className={cn(
+        "bg-muted relative flex min-w-0 flex-1 flex-col",
+        zoomable ? "overflow-auto" : "overflow-y-auto"
+      )}
       ref={pane}
     >
-      {/* Filled with canvases outside React (see `draw`). */}
-      <div
-        className={cn("flex flex-col gap-4 p-6", state !== "ready" && "hidden")}
-        ref={pages}
-      />
+      {zoomable ? (
+        <button
+          aria-label={t(
+            zoomed ? "invoices.editor.zoomOut" : "invoices.editor.zoomIn"
+          )}
+          aria-pressed={zoomed}
+          className={cn(
+            "block text-left",
+            zoomed ? "w-[220%] cursor-zoom-out" : "w-full cursor-zoom-in"
+          )}
+          onClick={() => {
+            setZoomed(!zoomed);
+          }}
+          type="button"
+        >
+          {sheets}
+        </button>
+      ) : (
+        sheets
+      )}
       {state !== "ready" && (
         <p className="text-muted-foreground m-auto text-sm">
           {state === "failed"

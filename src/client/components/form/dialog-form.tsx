@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
+import { scrollToFirstInvalid } from "./scroll-to-invalid";
+
 /**
  * A form laid out for a dialog: a scrolling body and a pinned footer.
  * ⌘↵ / Ctrl+↵ submits from anywhere inside, including open selects and pickers.
@@ -51,6 +53,7 @@ export const DialogForm = ({
       if (inside) {
         event.preventDefault();
         latestSubmit.current();
+        scrollToFirstInvalid(form);
       }
     };
 
@@ -68,6 +71,8 @@ export const DialogForm = ({
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
+        // No-op when the submit passed: nothing is marked invalid then.
+        scrollToFirstInvalid(event.currentTarget);
       }}
       ref={formRef}
     >

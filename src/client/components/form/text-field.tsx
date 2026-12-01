@@ -28,6 +28,8 @@ export interface TextFieldProps {
   suffix?: string;
   placeholder?: string;
   inputMode?: ComponentProps<"input">["inputMode"];
+  /** The phone keyboard's Return key: "next" between fields, "done" on the last. */
+  enterKeyHint?: ComponentProps<"input">["enterKeyHint"];
   type?: ComponentProps<"input">["type"];
   autoComplete?: string;
   autoFocus?: boolean;

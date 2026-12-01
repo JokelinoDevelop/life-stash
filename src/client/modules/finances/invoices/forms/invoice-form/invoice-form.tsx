@@ -1,27 +1,23 @@
 import { useSelector } from "@tanstack/react-form";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 
+import { useIsDesktop } from "@/components/app/responsive-dialog";
 import { DialogForm } from "@/components/form/dialog-form";
 
 import type { BusinessProfile } from "../../../business-profile/business-profile.queries";
 import { invoiceUnitPicks } from "../../../invoice-pdf/invoice-pdf-labels";
-import {
-  RendererUnavailableError,
-  openPendingTab,
-  useInvoicePdfRenderer,
-} from "../../../invoice-pdf/use-invoice-pdf";
-import { nextInvoiceNumberQuery } from "../../invoices.queries";
 import { InvoiceEditorBody, InvoiceEditorFooter } from "./invoice-editor-parts";
-import { InvoicePreview, usePreviewFits } from "./invoice-preview";
+import { InvoicePhonePreview } from "./invoice-phone-preview";
+import { usePreviewFits } from "./invoice-preview";
+import { PreviewPane } from "./invoice-preview-pane";
 import { newInvoiceLine } from "./mapper";
 import type { InvoiceClientOption, InvoiceProjectOption } from "./mapper";
-import { previewPdfData } from "./preview-data";
 import type { InvoiceFormValues } from "./schema";
 import { useInvoiceForm } from "./use-invoice-form";
+import { usePreviewTab } from "./use-preview-tab";
+import { useSuggestedNumber } from "./use-suggested-number";
 
 export type InvoiceMode = InvoiceFormValues["mode"];
 
@@ -45,12 +41,6 @@ export interface InvoiceFormProps {
   onModeChange?: (mode: InvoiceMode) => void;
 }
 
-const YEAR = /^\d{4}/u;
-
-/** The year of a `YYYY-MM-DD` issue date (this year while it isn't one yet). */
-const issueYearOf = (issueDate: string): number =>
-  Number(YEAR.exec(issueDate)?.[0] ?? new Date().getFullYear());
-
 /** The language a client's invoices are written in (the app's, until one is picked). */
 const languageOf = (
   clients: readonly InvoiceClientOption[],
@@ -60,40 +50,18 @@ const languageOf = (
   clients.find((row) => row.id === clientId)?.invoiceLanguage ??
   (i18n.language === "mk" ? "mk" : "en");
 
-/** The preview's data, kept stable until the content changes (see `InvoicePreview`). */
-const PreviewPane = ({
-  clients,
-  nextNumber,
-  profile,
-  values,
-}: {
-  clients: readonly InvoiceClientOption[];
-  nextNumber: string | null;
-  profile: BusinessProfile | null;
-  values: InvoiceFormValues;
-}) => {
-  const { i18n } = useTranslation();
-  const client = clients.find((row) => row.id === values.clientId);
-  const fallback = i18n.language === "mk" ? "mk" : "en";
-
-  const data = useMemo(
-    () =>
-      previewPdfData(values, {
-        client,
-        fallbackLanguage: fallback,
-        issuer: profile,
-        number: nextNumber,
-      }),
-    [values, client, fallback, profile, nextNumber]
-  );
-
-  return <InvoicePreview data={data} />;
-};
+/** A client's payment terms in days (the default until one is picked). */
+const termsFor =
+  (clients: readonly InvoiceClientOption[], fallback: number) =>
+  (clientId: string): number =>
+    clients.find((client) => client.id === clientId)?.paymentTermsDays ??
+    fallback;
 
 /**
  * New / edit draft invoice (3.3). Itemised: client, dates, lines and a live A4 preview;
  * Save draft or Issue & download (⌘↵). "Record an invoice made elsewhere" switches to the
- * amount + files flow.
+ * amount + files flow. The preview is drawn beside the form only when it fits; phones show
+ * it in a sheet instead, and widths in between open it in a new tab.
  */
 export const InvoiceForm = ({
   clients,
@@ -108,31 +76,21 @@ export const InvoiceForm = ({
   profile,
   projects,
 }: InvoiceFormProps) => {
-  const { i18n, t } = useTranslation("finances");
-  const render = useInvoicePdfRenderer();
-  // Drawn only when it fits, so phones don't render a PDF on every keystroke.
+  const { i18n } = useTranslation("finances");
   const previewFits = usePreviewFits();
+  const isDesktop = useIsDesktop();
+  const [previewOpen, setPreviewOpen] = useState(false);
   const vatRegistered = profile?.vatRegistered === true;
   const defaultVatRateBp = vatRegistered ? (profile?.defaultVatRateBp ?? 0) : 0;
 
-  const termsOf = (clientId: string) =>
-    clients.find((client) => client.id === clientId)?.paymentTermsDays ??
-    defaultTermsDays;
+  const termsOf = termsFor(clients, defaultTermsDays);
 
   const { form, submit } = useInvoiceForm(defaultValues, onSubmit);
 
-  // The suggested number follows the issue date as it's edited (numbers count per year).
-  const issueYear = issueYearOf(
-    useSelector(form.store, (state) => state.values.issueDate)
+  const { nextNumber, previousNumber } = useSuggestedNumber(
+    useSelector(form.store, (state) => state.values.issueDate),
+    issuedNumber
   );
-
-  const next = useQuery({
-    ...nextInvoiceNumberQuery(issueYear),
-    placeholderData: keepPreviousData,
-  });
-
-  const nextNumber = issuedNumber ?? next.data?.number ?? null;
-  const previousNumber = next.data?.previous ?? null;
 
   const switchMode = (mode: InvoiceMode) => {
     form.setFieldValue("mode", mode);
@@ -144,85 +102,91 @@ export const InvoiceForm = ({
     onModeChange?.(mode);
   };
 
+  const openPreviewTab = usePreviewTab({ clients, nextNumber, profile });
+
   const preview = async () => {
-    const tab = openPendingTab();
-    const { values } = form.state;
-
-    try {
-      tab.showBlob(
-        await render(
-          previewPdfData(values, {
-            client: clients.find((row) => row.id === values.clientId),
-            fallbackLanguage: i18n.language === "mk" ? "mk" : "en",
-            issuer: profile,
-            number: nextNumber,
-          })
-        )
-      );
-    } catch (error) {
-      tab.close();
-      console.error("Invoice preview failed", error);
-
-      if (!(error instanceof RendererUnavailableError)) {
-        toast.error(t("invoices.editor.previewFailed"));
-      }
+    if (isDesktop) {
+      await openPreviewTab(form.state.values);
+    } else {
+      setPreviewOpen(true);
     }
   };
 
   return (
     <form.Subscribe selector={(state) => state.values.mode}>
       {(mode) => (
-        <DialogForm
-          aside={
-            mode === "itemised" && previewFits ? (
-              <form.Subscribe selector={(state) => state.values}>
-                {(values) => (
-                  <PreviewPane
-                    clients={clients}
-                    nextNumber={nextNumber}
-                    profile={profile}
-                    values={values}
-                  />
-                )}
-              </form.Subscribe>
-            ) : undefined
-          }
-          footer={
-            <InvoiceEditorFooter
-              footerStart={footerStart}
+        <>
+          <DialogForm
+            aside={
+              mode === "itemised" && previewFits ? (
+                <form.Subscribe selector={(state) => state.values}>
+                  {(values) => (
+                    <PreviewPane
+                      clients={clients}
+                      nextNumber={nextNumber}
+                      profile={profile}
+                      values={values}
+                    />
+                  )}
+                </form.Subscribe>
+              ) : undefined
+            }
+            footer={
+              <InvoiceEditorFooter
+                footerStart={footerStart}
+                form={form}
+                issued={issuedNumber !== undefined}
+                mode={mode}
+                onCancel={onCancel}
+                onPreview={preview}
+                onSaveDraft={() => {
+                  submit(false);
+                }}
+                vatRegistered={vatRegistered}
+              />
+            }
+            onSubmit={() => {
+              submit(true);
+            }}
+          >
+            <InvoiceEditorBody
+              clients={clients}
+              defaultVatRateBp={defaultVatRateBp}
+              files={files ?? null}
               form={form}
+              hasProfile={profile !== null}
               issued={issuedNumber !== undefined}
               mode={mode}
-              onCancel={onCancel}
-              onPreview={preview}
-              onSaveDraft={() => {
-                submit(false);
-              }}
+              nextNumber={nextNumber}
+              onSwitchMode={switchMode}
+              previousNumber={previousNumber}
+              projects={projects}
+              termsOf={termsOf}
+              unitsFor={(clientId) =>
+                invoiceUnitPicks(i18n, languageOf(clients, clientId, i18n))
+              }
+              vatRegistered={vatRegistered}
             />
-          }
-          onSubmit={() => {
-            submit(true);
-          }}
-        >
-          <InvoiceEditorBody
-            clients={clients}
-            defaultVatRateBp={defaultVatRateBp}
-            files={files ?? null}
-            form={form}
-            hasProfile={profile !== null}
-            issued={issuedNumber !== undefined}
-            mode={mode}
-            nextNumber={nextNumber}
-            onSwitchMode={switchMode}
-            previousNumber={previousNumber}
-            projects={projects}
-            termsOf={termsOf}
-            unitsFor={(clientId) =>
-              invoiceUnitPicks(i18n, languageOf(clients, clientId, i18n))
-            }
-            vatRegistered={vatRegistered}
-          />
-        </DialogForm>
+          </DialogForm>
+          {!isDesktop && mode === "itemised" && (
+            <InvoicePhonePreview
+              clients={clients}
+              form={form}
+              issued={issuedNumber !== undefined}
+              nextNumber={nextNumber}
+              onOpenChange={setPreviewOpen}
+              onOpenPdf={() => {
+                void openPreviewTab(form.state.values);
+              }}
+              onSubmit={() => {
+                setPreviewOpen(false);
+                submit(true);
+              }}
+              open={previewOpen}
+              profile={profile}
+            />
+          )}
+        </>
       )}
     </form.Subscribe>
   );

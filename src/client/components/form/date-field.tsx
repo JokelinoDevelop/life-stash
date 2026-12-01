@@ -1,6 +1,7 @@
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 
 import { DatePicker } from "./date-picker";
+import type { DateQuickPick } from "./date-picker";
 import { FieldErrors } from "./field-errors";
 import { useFieldContext } from "./form-context";
 import { OptionalHint } from "./optional-hint";
@@ -10,10 +11,13 @@ export const DateField = ({
   label,
   description,
   optional,
+  quickPicks,
 }: {
   label: string;
   description?: string;
   optional?: boolean;
+  /** Quick picks under the calendar instead of Today / Yesterday. */
+  quickPicks?: readonly DateQuickPick[];
 }) => {
   const field = useFieldContext<string>();
   const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
@@ -32,6 +36,7 @@ export const DateField = ({
         onChange={(value) => {
           field.handleChange(value);
         }}
+        quickPicks={quickPicks}
         value={field.state.value}
       />
       {description !== undefined && (

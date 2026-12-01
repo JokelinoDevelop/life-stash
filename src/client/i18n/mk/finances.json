@@ -343,7 +343,10 @@
       "numberHint": "Следна по {{number}} · празно го користи следниот број",
       "numberHintFirst": "Празно го користи следниот број",
       "saveIssue": "Зачувај и издај",
-      "purchaseOrder": "Нарачка бр."
+      "purchaseOrder": "Нарачка бр.",
+      "clientHintNow": "{{currency}} · доспева при прием",
+      "dueHintNow": "Доспева на датумот на издавање",
+      "dueIn": "+{{days}} дена"
     },
     "files": {
       "title": "Фајлови",
@@ -438,7 +441,20 @@
       "downloadFailed": "PDF-от не може да се направи. Обидете се повторно.",
       "rendererUnavailable": "LifeStash е ажуриран. Зачувајте го нацртот, па освежете ја страницата за да правите PDF фактури.",
       "pdfFailed": "Фактурата {{number}} е издадена, но нејзиниот PDF не може да се зачува. Преземете го од фактурата.",
-      "shipping": "Испорака"
+      "shipping": "Испорака",
+      "details": "Детали",
+      "dueOn": "доспева {{date}}",
+      "modeLabel": "Како е направена фактурава",
+      "modeItemised": "Напиши ја тука",
+      "modeRecorded": "Направена на друго место",
+      "lineTitle": "Ставка {{number}}",
+      "newLine": "Нова ставка",
+      "lineIncomplete": "Додај опис и цена",
+      "moveUpShort": "Нагоре",
+      "moveDownShort": "Надолу",
+      "zoomIn": "Зголеми ја фактурата",
+      "zoomOut": "Намали",
+      "openPdf": "Отвори го PDF-от во ново јазиче"
     },
     "downloadPdf": "Преземи PDF",
     "downloadCommand": "Преземи фактура {{number}}"

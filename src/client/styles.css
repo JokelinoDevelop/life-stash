@@ -686,6 +686,15 @@
     border-top-left-radius: 1rem;
     border-top-right-radius: 1rem;
   }
+  /* Sheets that ask for more room (`data-sheet-size` on the content): long forms
+     ("tall") and the editors that need nearly the whole screen ("full"). This
+     rule outranks utilities, so a `max-h-*` class alone can't lift the cap. */
+  [data-slot="drawer-content"][data-vaul-drawer-direction="bottom"][data-sheet-size="tall"] {
+    max-height: 92dvh;
+  }
+  [data-slot="drawer-content"][data-vaul-drawer-direction="bottom"][data-sheet-size="full"] {
+    max-height: 96dvh;
+  }
   /* Form fields are 44px touch targets on phones (desktop keeps 36px); a chip-sized date
      picker keeps its chip height next to the other chips. */
   [data-slot="input"],

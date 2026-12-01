@@ -125,6 +125,12 @@ const QuickPick = ({
   </Button>
 );
 
+export interface DateQuickPick {
+  label: string;
+  /** `YYYY-MM-DD`. */
+  value: string;
+}
+
 export interface DatePickerProps {
   /** `YYYY-MM-DD`, or "" for no date. */
   value: string;
@@ -143,6 +149,8 @@ export interface DatePickerProps {
    * them is chosen the picker shows just its calendar icon, so the label isn't repeated.
    */
   quickDates?: readonly string[];
+  /** Quick picks under the calendar instead of Today / Yesterday (e.g. "+14 days" for a due date). */
+  quickPicks?: readonly DateQuickPick[];
   "aria-label"?: string;
 }
 
@@ -151,16 +159,23 @@ const PickerPanel = ({
   autoFocusCalendar,
   clearable,
   onPick,
+  quickPicks,
   value,
 }: {
   autoFocusCalendar: boolean;
   clearable: boolean;
   onPick: (iso: string) => void;
+  quickPicks?: readonly DateQuickPick[];
   value: string;
 }) => {
   const { t, i18n } = useTranslation();
   const selected = isoToDate(value);
   const today = todayIso();
+
+  const picks = quickPicks ?? [
+    { label: t("date.today"), value: today },
+    { label: t("date.yesterday"), value: addDays(today, -1) },
+  ];
 
   return (
     <>
@@ -186,21 +201,17 @@ const PickerPanel = ({
         startMonth={new Date(FIRST_YEAR, 0)}
         variant="popover"
       />
-      <div className="border-divider flex items-center gap-1 border-t p-2">
-        <QuickPick
-          active={value === today}
-          label={t("date.today")}
-          onPick={() => {
-            onPick(today);
-          }}
-        />
-        <QuickPick
-          active={value === addDays(today, -1)}
-          label={t("date.yesterday")}
-          onPick={() => {
-            onPick(addDays(today, -1));
-          }}
-        />
+      <div className="border-divider flex flex-wrap items-center gap-1 border-t p-2">
+        {picks.map((pick) => (
+          <QuickPick
+            active={value === pick.value}
+            key={pick.value}
+            label={pick.label}
+            onPick={() => {
+              onPick(pick.value);
+            }}
+          />
+        ))}
         {clearable && (
           <Button
             className="ml-auto"
@@ -231,6 +242,7 @@ export const DatePicker = ({
   placeholder,
   variant = "field",
   quickDates,
+  quickPicks,
   "aria-label": ariaLabel,
 }: DatePickerProps) => {
   const { t } = useTranslation();
@@ -286,6 +298,7 @@ export const DatePicker = ({
       autoFocusCalendar={isDesktop}
       clearable={clearable}
       onPick={pick}
+      quickPicks={quickPicks}
       value={value}
     />
   );

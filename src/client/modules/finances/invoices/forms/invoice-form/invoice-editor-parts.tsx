@@ -1,13 +1,11 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Eye, UserRound } from "lucide-react";
-import { useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useFormDialog } from "@/components/app/form-dialog-context";
 import { useIsDesktop } from "@/components/app/responsive-dialog";
 import { FormNotice, FormSection } from "@/components/form/dialog-form";
-import { FormDisclosure } from "@/components/form/form-disclosure";
 import { withForm } from "@/components/form/form-hook";
 import { Button } from "@/components/ui/button";
 
@@ -15,11 +13,14 @@ import {
   InvoiceContent,
   InvoiceNotesSection,
 } from "./invoice-content-sections";
+import { InvoiceDatesSection } from "./invoice-dates-section";
 import {
-  InvoiceClientSection,
-  InvoiceDatesSection,
-} from "./invoice-form-sections";
-import { INVOICE_FORM_TEMPLATE, NO_PERIOD } from "./mapper";
+  InvoiceFooterTotal,
+  InvoicePhoneDetails,
+} from "./invoice-editor-phone";
+import { InvoiceClientSection } from "./invoice-form-sections";
+import { InvoiceModeSwitch } from "./invoice-mode-switch";
+import { INVOICE_FORM_TEMPLATE } from "./mapper";
 import type { InvoiceClientOption, InvoiceProjectOption } from "./mapper";
 import type { InvoiceFormValues } from "./schema";
 
@@ -61,13 +62,6 @@ export const InvoiceEditorBody = withForm({
     const navigate = useNavigate();
     const isDesktop = useIsDesktop();
 
-    // Open when the invoice already uses one of the tucked-away fields.
-    const [moreOpen, setMoreOpen] = useState(
-      () =>
-        form.state.values.purchaseOrder !== "" ||
-        form.state.values.projectId !== NO_PERIOD
-    );
-
     return (
       <>
         {mode === "itemised" && !props.hasProfile && (
@@ -96,8 +90,13 @@ export const InvoiceEditorBody = withForm({
             </Link>
           </FormNotice>
         )}
+        {!isDesktop && !props.issued && (
+          <FormSection className="py-3">
+            <InvoiceModeSwitch mode={mode} onChange={props.onSwitchMode} />
+          </FormSection>
+        )}
         {/* Desktop: client, number and dates, then the lines. Phones: the
-            client, then the lines; the rest (all defaulted) under More details. */}
+            client, then the lines; the rest (all defaulted) under Details. */}
         <InvoiceClientSection
           clients={props.clients}
           form={form}
@@ -118,29 +117,16 @@ export const InvoiceEditorBody = withForm({
           vatRegistered={props.vatRegistered}
         />
         {!isDesktop && (
-          <FormSection>
-            <FormDisclosure
-              label={t("invoices.editor.moreDetails")}
-              onOpenChange={setMoreOpen}
-              open={moreOpen}
-            >
-              {null}
-            </FormDisclosure>
-          </FormSection>
-        )}
-        {!isDesktop && moreOpen && (
-          <>
-            <InvoiceClientSection
-              clients={props.clients}
-              form={form}
-              nextNumber={props.nextNumber}
-              numbered={!props.issued}
-              part="details"
-              previousNumber={props.previousNumber}
-              projects={props.projects}
-            />
-            <InvoiceDatesSection form={form} termsOf={props.termsOf} />
-          </>
+          <InvoicePhoneDetails
+            clients={props.clients}
+            form={form}
+            issued={props.issued}
+            mode={mode}
+            nextNumber={props.nextNumber}
+            previousNumber={props.previousNumber}
+            projects={props.projects}
+            termsOf={props.termsOf}
+          />
         )}
         <InvoiceNotesSection form={form} />
         {mode === "recorded" && props.files !== null && (
@@ -151,7 +137,7 @@ export const InvoiceEditorBody = withForm({
             {props.files}
           </FormSection>
         )}
-        {!props.issued && (
+        {isDesktop && !props.issued && (
           <FormSection>
             <Button
               className="self-start"
@@ -182,7 +168,7 @@ const noPreview = async (): Promise<void> => {
 };
 
 /** The footer's labels: issuing a draft, or saving an invoice that is already issued. */
-const useSubmitLabels = (mode: Mode, issued: boolean) => {
+export const useSubmitLabels = (mode: Mode, issued: boolean) => {
   const { t } = useTranslation("finances");
 
   if (issued) {
@@ -217,6 +203,7 @@ export const InvoiceEditorFooter = withForm({
     onCancel: noop,
     onPreview: noPreview,
     onSaveDraft: noop,
+    vatRegistered: false,
   },
   render: function InvoiceEditorFooterRender({
     footerStart,
@@ -226,6 +213,7 @@ export const InvoiceEditorFooter = withForm({
     onCancel,
     onPreview,
     onSaveDraft,
+    vatRegistered,
   }) {
     const { t } = useTranslation("finances");
     const labels = useSubmitLabels(mode, issued);
@@ -288,6 +276,11 @@ export const InvoiceEditorFooter = withForm({
           }
           submitLabel={labels.long}
           submitLabelShort={labels.short}
+          summary={
+            mode === "itemised" ? (
+              <InvoiceFooterTotal form={form} vatRegistered={vatRegistered} />
+            ) : undefined
+          }
         />
       </form.AppForm>
     );

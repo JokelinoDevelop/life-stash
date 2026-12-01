@@ -1,6 +1,7 @@
 import { useRef } from "react";
 
 import { useAppForm } from "@/components/form/form-hook";
+import { scrollToFirstInvalid } from "@/components/form/scroll-to-invalid";
 import { useErrorMessage } from "@/lib/errors";
 import { formFieldOfError } from "@/lib/server-errors";
 
@@ -38,6 +39,12 @@ export const useInvoiceForm = (
           }));
         }
       }
+    },
+    // Save draft submits from outside the form element, so it scrolls here too.
+    onSubmitInvalid: () => {
+      scrollToFirstInvalid(
+        document.querySelector("[role=dialog] form") ?? document
+      );
     },
     validators: { onSubmit: invoiceFormSchema },
   });

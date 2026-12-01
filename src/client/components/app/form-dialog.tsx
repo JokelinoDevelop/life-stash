@@ -153,9 +153,10 @@ const MobileFormDialog = ({
   return (
     <Drawer onOpenChange={onOpenChange} open={open} repositionInputs={false}>
       <DrawerContent
-        className={
-          size === "full" ? "h-[96dvh] max-h-[96dvh]" : "max-h-[92dvh]"
-        }
+        // `full` fills the screen whatever its content; others grow up to "tall".
+        className={size === "full" ? "h-[96dvh]" : undefined}
+        // Lifts the phone sheet's 80dvh cap (styles.css).
+        data-sheet-size={size === "full" ? "full" : "tall"}
         // Don't focus the first field: on a phone that opens the keyboard over
         // the sheet. The sheet itself takes focus (for screen readers); money
         // sheets then move it to the amount (usePhoneAutofocus).

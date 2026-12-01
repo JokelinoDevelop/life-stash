@@ -2,20 +2,21 @@ import { CURRENCIES } from "@shared/domain/money";
 import { ChevronDown, ChevronUp, Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { useIsDesktop } from "@/components/app/responsive-dialog";
 import { FormSection } from "@/components/form/dialog-form";
 import { FieldErrors } from "@/components/form/field-errors";
 import { withForm } from "@/components/form/form-hook";
 import { Button } from "@/components/ui/button";
 import { useFormat } from "@/lib/format";
 
+import { LineFields, UNITS_LIST } from "./invoice-line-fields";
+import { InvoiceLinesPhone } from "./invoice-lines-phone";
 import {
   INVOICE_FORM_TEMPLATE,
   formLineTotals,
   parseShipping,
   newInvoiceLine,
 } from "./mapper";
-
-const UNITS_LIST = "invoice-line-units";
 
 const NO_UNITS: readonly string[] = [];
 
@@ -73,7 +74,7 @@ const LineActions = withForm({
   },
 });
 
-/** One line: description; quantity, unit, unit price, VAT (when registered) and its amount. */
+/** Desktop: one line edited in place, with its amount and move / remove buttons. */
 const LineRow = withForm({
   defaultValues: INVOICE_FORM_TEMPLATE,
   props: { amount: "", count: 1, index: 0, vatRegistered: false },
@@ -88,55 +89,13 @@ const LineRow = withForm({
 
     return (
       <li className="flex flex-col gap-3 py-3 first:pt-0">
-        <form.AppField name={`lines[${index}].description`}>
-          {(field) => (
-            <field.TextField label={t("invoices.editor.description")} />
-          )}
-        </form.AppField>
-        <div
-          className={
-            vatRegistered
-              ? "grid grid-cols-2 gap-3 sm:grid-cols-[5rem_5.5rem_minmax(0,1fr)_4.5rem]"
-              : "grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] gap-3 sm:grid-cols-[5rem_5.5rem_minmax(0,1fr)]"
-          }
-        >
-          <form.AppField name={`lines[${index}].quantity`}>
-            {(field) => (
-              <field.TextField
-                inputMode="decimal"
-                label={t("invoices.editor.quantity")}
-              />
-            )}
-          </form.AppField>
-          <form.AppField name={`lines[${index}].unit`}>
-            {(field) => (
-              <field.TextField
-                label={t("invoices.editor.unit")}
-                list={UNITS_LIST}
-                optional
-              />
-            )}
-          </form.AppField>
-          <form.AppField name={`lines[${index}].unitPrice`}>
-            {(field) => (
-              <field.TextField
-                inputMode="decimal"
-                label={t("invoices.editor.unitPrice")}
-              />
-            )}
-          </form.AppField>
-          {vatRegistered && (
-            <form.AppField name={`lines[${index}].vatRate`}>
-              {(field) => (
-                <field.TextField
-                  inputMode="decimal"
-                  label={t("invoices.editor.vatRate")}
-                  suffix="%"
-                />
-              )}
-            </form.AppField>
-          )}
-        </div>
+        <LineFields
+          form={form}
+          index={index}
+          stacked={false}
+          unitPicks={NO_UNITS}
+          vatRegistered={vatRegistered}
+        />
         <div className="flex items-center justify-between gap-2">
           <span className="text-muted-foreground text-sm tabular-nums">
             {t("invoices.editor.amount")} · {amount}
@@ -151,8 +110,8 @@ const LineRow = withForm({
 /** Subtotal and VAT (when registered) and the total, as the invoice will show them. */
 const LineTotals = withForm({
   defaultValues: INVOICE_FORM_TEMPLATE,
-  props: { vatRegistered: false },
-  render: function LineTotalsRender({ form, vatRegistered }) {
+  props: { breakdownOnly: false, vatRegistered: false },
+  render: function LineTotalsRender({ breakdownOnly, form, vatRegistered }) {
     const { t } = useTranslation("finances");
     const format = useFormat();
 
@@ -173,6 +132,11 @@ const LineTotals = withForm({
 
           const money = (minor: number) => format.money(minor, currency);
           const shipped = totals.shippingMinor > 0;
+
+          // Phones pin the total in the footer: only a breakdown is worth showing here.
+          if (breakdownOnly && !vatRegistered && !shipped) {
+            return null;
+          }
 
           return (
             <dl className="ml-auto flex w-full max-w-xs flex-col gap-1 text-sm tabular-nums">
@@ -206,7 +170,112 @@ const LineTotals = withForm({
   },
 });
 
-/** The lines of an itemised invoice: add, reorder, remove; totals and currency below. */
+/** Currency and shipping: beside the totals on desktop, under Details on phones. */
+export const InvoiceMoneyFields = withForm({
+  defaultValues: INVOICE_FORM_TEMPLATE,
+  props: {},
+  render: function InvoiceMoneyFieldsRender({ form }) {
+    const { t } = useTranslation("finances");
+
+    return (
+      <div className="grid grid-cols-2 gap-3 md:flex md:items-end">
+        <div className="md:w-28">
+          <form.AppField name="currency">
+            {(field) => (
+              <field.SelectField
+                label={t("invoices.form.currency")}
+                options={CURRENCIES.map((code) => ({
+                  label: code,
+                  value: code,
+                }))}
+              />
+            )}
+          </form.AppField>
+        </div>
+        <div className="md:w-32">
+          <form.AppField name="shipping">
+            {(field) => (
+              <field.TextField
+                inputMode="decimal"
+                label={t("invoices.editor.shipping")}
+                optional
+                placeholder="0"
+              />
+            )}
+          </form.AppField>
+        </div>
+      </div>
+    );
+  },
+});
+
+/** Desktop: every line edited in place, with Add line below. */
+const InvoiceLinesInline = withForm({
+  defaultValues: INVOICE_FORM_TEMPLATE,
+  props: { defaultVatRateBp: 0, vatRegistered: false },
+  render: function InvoiceLinesInlineRender({
+    defaultVatRateBp,
+    form,
+    vatRegistered,
+  }) {
+    const { t } = useTranslation("finances");
+    const format = useFormat();
+
+    return (
+      <form.Field mode="array" name="lines">
+        {(field) => {
+          const priced = formLineTotals(field.state.value, vatRegistered);
+
+          return (
+            <div className="flex flex-col gap-2">
+              <form.Subscribe selector={(state) => state.values.currency}>
+                {(currency) => (
+                  <ol className="divide-divider flex flex-col divide-y">
+                    {field.state.value.map((line, index) => (
+                      <LineRow
+                        amount={format.money(
+                          priced.lines[index]?.amountMinor ?? 0,
+                          currency
+                        )}
+                        count={field.state.value.length}
+                        form={form}
+                        index={index}
+                        key={line.key}
+                        vatRegistered={vatRegistered}
+                      />
+                    ))}
+                  </ol>
+                )}
+              </form.Subscribe>
+              <FieldErrors
+                errors={field.state.meta.errors}
+                show={field.state.meta.errors.length > 0}
+              />
+              <Button
+                className="self-start"
+                onClick={() => {
+                  field.pushValue(newInvoiceLine(defaultVatRateBp));
+                }}
+                size="compact"
+                type="button"
+                variant="outline"
+              >
+                <Plus />
+                {t("invoices.editor.addLine")}
+              </Button>
+            </div>
+          );
+        }}
+      </form.Field>
+    );
+  },
+});
+
+/**
+ * The lines of an itemised invoice. Desktop: edited in place, with currency, shipping and
+ * the totals below. Phones: compact rows that open a line sheet; the total is pinned in
+ * the footer and currency and shipping live under Details.
+ */
 export const InvoiceLinesEditor = withForm({
   defaultValues: INVOICE_FORM_TEMPLATE,
   props: { defaultVatRateBp: 0, unitPicks: NO_UNITS, vatRegistered: false },
@@ -217,7 +286,21 @@ export const InvoiceLinesEditor = withForm({
     vatRegistered,
   }) {
     const { t } = useTranslation("finances");
-    const format = useFormat();
+    const isDesktop = useIsDesktop();
+
+    if (!isDesktop) {
+      return (
+        <FormSection title={t("invoices.editor.lines")}>
+          <InvoiceLinesPhone
+            defaultVatRateBp={defaultVatRateBp}
+            form={form}
+            unitPicks={unitPicks}
+            vatRegistered={vatRegistered}
+          />
+          <LineTotals breakdownOnly form={form} vatRegistered={vatRegistered} />
+        </FormSection>
+      );
+    }
 
     return (
       <FormSection title={t("invoices.editor.lines")}>
@@ -228,80 +311,18 @@ export const InvoiceLinesEditor = withForm({
             </option>
           ))}
         </datalist>
-        <form.Field mode="array" name="lines">
-          {(field) => {
-            const priced = formLineTotals(field.state.value, vatRegistered);
-
-            return (
-              <div className="flex flex-col gap-2">
-                <form.Subscribe selector={(state) => state.values.currency}>
-                  {(currency) => (
-                    <ol className="divide-divider flex flex-col divide-y">
-                      {field.state.value.map((line, index) => (
-                        <LineRow
-                          amount={format.money(
-                            priced.lines[index]?.amountMinor ?? 0,
-                            currency
-                          )}
-                          count={field.state.value.length}
-                          form={form}
-                          index={index}
-                          key={line.key}
-                          vatRegistered={vatRegistered}
-                        />
-                      ))}
-                    </ol>
-                  )}
-                </form.Subscribe>
-                <FieldErrors
-                  errors={field.state.meta.errors}
-                  show={field.state.meta.errors.length > 0}
-                />
-                <Button
-                  className="self-start"
-                  onClick={() => {
-                    field.pushValue(newInvoiceLine(defaultVatRateBp));
-                  }}
-                  size="compact"
-                  type="button"
-                  variant="outline"
-                >
-                  <Plus />
-                  {t("invoices.editor.addLine")}
-                </Button>
-              </div>
-            );
-          }}
-        </form.Field>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
-          <div className="flex items-end gap-3">
-            <div className="w-28">
-              <form.AppField name="currency">
-                {(field) => (
-                  <field.SelectField
-                    label={t("invoices.form.currency")}
-                    options={CURRENCIES.map((code) => ({
-                      label: code,
-                      value: code,
-                    }))}
-                  />
-                )}
-              </form.AppField>
-            </div>
-            <div className="w-32">
-              <form.AppField name="shipping">
-                {(field) => (
-                  <field.TextField
-                    inputMode="decimal"
-                    label={t("invoices.editor.shipping")}
-                    optional
-                    placeholder="0"
-                  />
-                )}
-              </form.AppField>
-            </div>
-          </div>
-          <LineTotals form={form} vatRegistered={vatRegistered} />
+        <InvoiceLinesInline
+          defaultVatRateBp={defaultVatRateBp}
+          form={form}
+          vatRegistered={vatRegistered}
+        />
+        <div className="flex items-end justify-between gap-4">
+          <InvoiceMoneyFields form={form} />
+          <LineTotals
+            breakdownOnly={false}
+            form={form}
+            vatRegistered={vatRegistered}
+          />
         </div>
       </FormSection>
     );

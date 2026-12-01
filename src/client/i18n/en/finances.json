@@ -343,7 +343,10 @@
       "numberHint": "Next after {{number}} · empty uses the next number",
       "numberHintFirst": "Empty uses the next number",
       "saveIssue": "Save & issue",
-      "purchaseOrder": "Purchase order"
+      "purchaseOrder": "Purchase order",
+      "clientHintNow": "{{currency}} · due on receipt",
+      "dueHintNow": "Due on the issue date",
+      "dueIn": "+{{days}} days"
     },
     "files": {
       "title": "Files",
@@ -438,7 +441,20 @@
       "downloadFailed": "Couldn't make the PDF. Try again.",
       "rendererUnavailable": "LifeStash was updated. Save your draft, then reload to make invoice PDFs.",
       "pdfFailed": "Invoice {{number}} is issued, but its PDF couldn't be saved. Download it from the invoice.",
-      "shipping": "Shipping"
+      "shipping": "Shipping",
+      "details": "Details",
+      "dueOn": "due {{date}}",
+      "modeLabel": "How this invoice is made",
+      "modeItemised": "Write it here",
+      "modeRecorded": "Made elsewhere",
+      "lineTitle": "Line {{number}}",
+      "newLine": "New line",
+      "lineIncomplete": "Add a description and a price",
+      "moveUpShort": "Up",
+      "moveDownShort": "Down",
+      "zoomIn": "Zoom in on the invoice",
+      "zoomOut": "Zoom out",
+      "openPdf": "Open the PDF in a new tab"
     },
     "downloadPdf": "Download PDF",
     "downloadCommand": "Download invoice {{number}}"

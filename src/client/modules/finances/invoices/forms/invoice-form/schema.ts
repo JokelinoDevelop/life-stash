@@ -36,7 +36,7 @@ interface Issue {
 }
 
 /** What's wrong with one line, as issues on its fields. */
-const lineIssues = (line: InvoiceFormLine, index: number): Issue[] => {
+export const lineIssues = (line: InvoiceFormLine, index: number): Issue[] => {
   const at = (field: keyof InvoiceFormLine, message: string): Issue => ({
     message,
     path: ["lines", index, field],
