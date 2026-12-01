@@ -1,13 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
-import { useConfirm } from "@/components/app/confirm/confirm-context";
 import { FormDialog } from "@/components/app/form-dialog";
 import { ErrorState, FormSkeleton } from "@/components/app/states";
-import { Button } from "@/components/ui/button";
 import { useFormat } from "@/lib/format";
 import { todayIso } from "@/lib/partial-date";
 import { formFieldOfError } from "@/lib/server-errors";
@@ -29,9 +26,9 @@ import {
 } from "./forms/transaction-form/mapper";
 import type { TransactionFormValues } from "./forms/transaction-form/schema";
 import { TransactionForm } from "./forms/transaction-form/transaction-form";
+import { TransactionFooterActions } from "./transaction-footer-actions";
 import {
   useCreateTransaction,
-  useDeleteTransaction,
   useUpdateTransaction,
 } from "./transactions.mutations";
 import { transactionQuery } from "./transactions.queries";
@@ -162,44 +159,6 @@ const NewTransaction = ({
   );
 };
 
-const DeleteButton = ({
-  description,
-  onClose,
-  transactionId,
-}: {
-  description: string;
-  onClose: Close;
-  transactionId: string;
-}) => {
-  const { t } = useTranslation("finances");
-  const { t: tc } = useTranslation();
-  const confirm = useConfirm();
-  const remove = useDeleteTransaction();
-
-  return (
-    <Button
-      aria-label={tc("actions.delete")}
-      onClick={async () => {
-        const ok = await confirm({
-          description: t("transactions.deleteDescription", { description }),
-          title: t("transactions.deleteTitle"),
-          tone: "destructive",
-        });
-
-        if (ok) {
-          await remove.mutateAsync(transactionId);
-          await onClose();
-        }
-      }}
-      size="icon-compact"
-      type="button"
-      variant="ghost"
-    >
-      <Trash2 />
-    </Button>
-  );
-};
-
 const EditTransaction = ({
   onClose,
   transactionId,
@@ -245,7 +204,7 @@ const EditTransaction = ({
         ) : undefined
       }
       footerStart={
-        <DeleteButton
+        <TransactionFooterActions
           description={transaction.description}
           onClose={onClose}
           transactionId={transactionId}

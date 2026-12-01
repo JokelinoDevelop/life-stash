@@ -78,9 +78,23 @@ const Row = ({ client }: { client: ClientListItem }) => {
           ? "—"
           : t("clients.termsDays", { count: client.paymentTermsDays })}
       </span>
-      <span className="text-right tabular-nums">
-        {format.totals(client.earnedThisYear)}
-      </span>
+      <div className="flex shrink-0 flex-col items-end md:contents">
+        <span className="text-right tabular-nums">
+          {format.totals(client.earnedThisYear)}
+        </span>
+        {unpaidLabel !== "—" && (
+          <span
+            className={cn(
+              "text-xs tabular-nums md:hidden",
+              late ? "text-destructive font-medium" : "text-muted-foreground"
+            )}
+          >
+            {late
+              ? unpaidLabel
+              : t("clients.unpaidAmount", { amount: unpaidLabel })}
+          </span>
+        )}
+      </div>
       <span
         className={cn(
           "hidden text-right tabular-nums md:block",

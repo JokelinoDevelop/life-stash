@@ -42,6 +42,7 @@ export const InvoiceEditorBody = withForm({
     defaultVatRateBp: 0,
     files: noFiles(),
     hasProfile: true,
+    issued: false,
     mode: itemised(),
     nextNumber: noNumber(),
     onSwitchMode: noSwitch,
@@ -89,6 +90,7 @@ export const InvoiceEditorBody = withForm({
           clients={props.clients}
           form={form}
           nextNumber={props.nextNumber}
+          numbered={!props.issued}
           previousNumber={props.previousNumber}
           projects={props.projects}
         />
@@ -116,21 +118,25 @@ export const InvoiceEditorBody = withForm({
             {props.files}
           </FormSection>
         )}
-        <FormSection>
-          <Button
-            className="self-start"
-            onClick={() => {
-              props.onSwitchMode(mode === "itemised" ? "recorded" : "itemised");
-            }}
-            size="compact"
-            type="button"
-            variant="link"
-          >
-            {mode === "itemised"
-              ? t("invoices.editor.recordInstead")
-              : t("invoices.editor.writeInstead")}
-          </Button>
-        </FormSection>
+        {!props.issued && (
+          <FormSection>
+            <Button
+              className="self-start"
+              onClick={() => {
+                props.onSwitchMode(
+                  mode === "itemised" ? "recorded" : "itemised"
+                );
+              }}
+              size="compact"
+              type="button"
+              variant="link"
+            >
+              {mode === "itemised"
+                ? t("invoices.editor.recordInstead")
+                : t("invoices.editor.writeInstead")}
+            </Button>
+          </FormSection>
+        )}
       </>
     );
   },
@@ -142,11 +148,38 @@ const noPreview = async (): Promise<void> => {
   await Promise.resolve();
 };
 
-/** Save draft · Issue & download ⌘↵ (Save & issue when recorded); phones get Preview. */
+/** The footer's labels: issuing a draft, or saving an invoice that is already issued. */
+const useSubmitLabels = (mode: Mode, issued: boolean) => {
+  const { t } = useTranslation("finances");
+
+  if (issued) {
+    return {
+      long:
+        mode === "itemised"
+          ? t("invoices.editor.saveDownload")
+          : t("invoices.editor.saveChanges"),
+      short: mode === "itemised" ? t("invoices.editor.saveShort") : undefined,
+    };
+  }
+
+  return {
+    long:
+      mode === "itemised"
+        ? t("invoices.editor.issueDownload")
+        : t("invoices.form.saveIssue"),
+    short: mode === "itemised" ? t("invoices.issue") : undefined,
+  };
+};
+
+/**
+ * Save draft · Issue & download ⌘↵ (Save & issue when recorded); phones get Preview.
+ * An issued invoice has no draft to save: just Save.
+ */
 export const InvoiceEditorFooter = withForm({
   defaultValues: INVOICE_FORM_TEMPLATE,
   props: {
     footerStart: noFiles(),
+    issued: false,
     mode: itemised(),
     onCancel: noop,
     onPreview: noPreview,
@@ -155,54 +188,73 @@ export const InvoiceEditorFooter = withForm({
   render: function InvoiceEditorFooterRender({
     footerStart,
     form,
+    issued,
     mode,
     onCancel,
     onPreview,
     onSaveDraft,
   }) {
     const { t } = useTranslation("finances");
+    const labels = useSubmitLabels(mode, issued);
 
     return (
       <form.AppForm>
         <form.FormFooter
           onCancel={onCancel}
           secondary={
-            <Button
-              onClick={onSaveDraft}
-              size="compact"
-              type="button"
-              variant="outline"
-            >
-              {t("invoices.form.saveDraft")}
-            </Button>
+            issued ? undefined : (
+              <Button
+                onClick={onSaveDraft}
+                size="compact"
+                type="button"
+                variant="outline"
+              >
+                {/* Phones: the short label, so Delete, Preview, Draft and Issue fit one row. */}
+                <span className="sm:hidden">
+                  {t("invoices.form.saveDraftShort")}
+                </span>
+                <span className="max-sm:hidden">
+                  {t("invoices.form.saveDraft")}
+                </span>
+              </Button>
+            )
           }
           start={
-            <span className="flex items-center gap-1">
+            <span className="flex shrink-0 items-center gap-0.5 sm:gap-1">
               {footerStart}
               {mode === "itemised" && (
-                <Button
-                  className="lg:hidden"
-                  onClick={() => {
-                    void onPreview();
-                  }}
-                  size="compact"
-                  type="button"
-                  variant="ghost"
-                >
-                  <Eye />
-                  {/* Phones: just the eye, so Save draft and Issue fit on one row. */}
-                  <span className="max-sm:sr-only">
+                <>
+                  {/* Phones: just the eye. */}
+                  <Button
+                    aria-label={t("invoices.editor.preview")}
+                    className="sm:hidden"
+                    onClick={() => {
+                      void onPreview();
+                    }}
+                    size="icon-compact"
+                    type="button"
+                    variant="ghost"
+                  >
+                    <Eye />
+                  </Button>
+                  <Button
+                    className="max-sm:hidden lg:hidden"
+                    onClick={() => {
+                      void onPreview();
+                    }}
+                    size="compact"
+                    type="button"
+                    variant="ghost"
+                  >
+                    <Eye />
                     {t("invoices.editor.preview")}
-                  </span>
-                </Button>
+                  </Button>
+                </>
               )}
             </span>
           }
-          submitLabel={
-            mode === "itemised"
-              ? t("invoices.editor.issueDownload")
-              : t("invoices.form.saveIssue")
-          }
+          submitLabel={labels.long}
+          submitLabelShort={labels.short}
         />
       </form.AppForm>
     );

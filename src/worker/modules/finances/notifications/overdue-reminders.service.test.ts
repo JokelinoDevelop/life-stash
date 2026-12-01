@@ -15,6 +15,7 @@ const invoice = (overrides: Partial<InvoiceWithClient>): InvoiceWithClient => ({
   deletedAt: null,
   description: null,
   dueDate: "2026-11-05",
+  editedAt: null,
   householdId: "h1",
   id: crypto.randomUUID(),
   issueDate: "2026-10-22",

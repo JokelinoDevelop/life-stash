@@ -1,8 +1,11 @@
+import type { Currency } from "@shared/domain/money";
 import { ArrowDownLeft, ArrowUpRight, FileText } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Money } from "@/components/app/money";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useFormat } from "@/lib/format";
 
 import { useFinanceDialog } from "../dialogs/use-finance-dialog";
@@ -70,9 +73,18 @@ export const OverviewMobileTop = ({
   const { comparison, earned, net, spent } = usePeriodFigures(overview);
   const currency = net.primary?.currency ?? format.currency;
 
+  // The bars never mix currencies: they show the headline's, or the one picked.
+  const currencies = overview.cashflow.map((series) => series.currency);
+  const [picked, setPicked] = useState<Currency | null>(null);
+  const preferred = picked ?? currency;
+
+  const barCurrency = currencies.includes(preferred)
+    ? preferred
+    : (currencies[0] ?? currency);
+
   const buckets =
-    overview.cashflow.find((series) => series.currency === currency)?.buckets ??
-    [];
+    overview.cashflow.find((series) => series.currency === barCurrency)
+      ?.buckets ?? [];
 
   return (
     <div className="flex flex-col gap-4 md:hidden">
@@ -104,10 +116,33 @@ export const OverviewMobileTop = ({
             ? "—"
             : format.money(spent.primary.amountMinor, spent.primary.currency)}
         </span>
+        {currencies.length > 1 && (
+          <ToggleGroup
+            aria-label={t("overview.chartCurrency")}
+            className="mt-2 self-start"
+            onValueChange={([value]) => {
+              const next = currencies.find((code) => code === value);
+
+              if (next !== undefined) {
+                setPicked(next);
+              }
+            }}
+            size="segmented"
+            spacing={0.5}
+            value={[barCurrency]}
+            variant="segmented"
+          >
+            {currencies.map((code) => (
+              <ToggleGroupItem key={code} value={code}>
+                {code}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        )}
         {buckets.length > 0 && (
           <NetBars
             buckets={buckets}
-            currency={currency}
+            currency={barCurrency}
             granularity={overview.granularity}
             today={overview.today}
           />

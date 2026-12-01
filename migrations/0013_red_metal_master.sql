@@ -1,0 +1,1 @@
+ALTER TABLE `finance_invoices` ADD `edited_at` text;

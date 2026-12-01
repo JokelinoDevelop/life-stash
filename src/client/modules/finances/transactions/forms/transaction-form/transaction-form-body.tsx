@@ -6,6 +6,7 @@ import { FieldErrors } from "@/components/form/field-errors";
 import { withForm } from "@/components/form/form-hook";
 import { Button } from "@/components/ui/button";
 import { todayIso } from "@/lib/partial-date";
+import { cn } from "@/lib/utils";
 
 import { CategoryTiles } from "./category-tiles";
 import type { ClientOption } from "./client-picker";
@@ -108,7 +109,12 @@ export const MobileBody = withForm({
             <form.Field name="date">
               {(field) => (
                 <span className="ml-auto flex items-center gap-1.5">
-                  {[today, addDays(today, -1)].map((day) => (
+                  {/* Another day takes Yesterday's place, so the row fits a 360px screen. */}
+                  {(field.state.value === today ||
+                  field.state.value === addDays(today, -1)
+                    ? [today, addDays(today, -1)]
+                    : [today]
+                  ).map((day) => (
                     <Button
                       aria-pressed={field.state.value === day}
                       key={day}
@@ -143,9 +149,11 @@ export const MobileBody = withForm({
             }
           </form.Subscribe>
           {receipt !== null && (
-            <div className={ROW}>
+            <div className={cn(ROW, "py-1.5")}>
               <span className={ROW_LABEL}>{t("receipts.title")}</span>
-              <span className="ml-auto flex items-center gap-1">{receipt}</span>
+              <span className="ml-auto flex min-w-0 items-center gap-1">
+                {receipt}
+              </span>
             </div>
           )}
         </div>

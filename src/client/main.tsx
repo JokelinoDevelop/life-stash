@@ -50,6 +50,9 @@ const router = createRouter({
   defaultPendingMinMs: 300,
   defaultPendingMs: 800,
   defaultPreload: "intent",
+  // A search-only change (opening a dialog) hands pages the same search object,
+  // so they do not render again behind it.
+  defaultStructuralSharing: true,
   defaultPreloadStaleTime: 0,
   // Pages cross-fade when the path changes (see `::view-transition-*(page)` in
   // styles.css). Search-only changes (dialogs, tabs, filters) don't animate.

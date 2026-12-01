@@ -93,6 +93,7 @@ const fakeInvoices = (lineStore: LineStore): FakeInvoices => {
         clientSnapshot: null,
         createdAt: NOW.toISOString(),
         deletedAt: null,
+        editedAt: null,
         householdId: "h1",
         id: crypto.randomUUID(),
         issuedAt: null,
@@ -400,13 +401,36 @@ describe(InvoicesService, () => {
     expect(repo.rows[0]).toMatchObject({ issuerSnapshot: null, number: "011" });
   });
 
-  it("locks issued invoices except notes, and voids instead of deleting", async () => {
+  it("edits a sent invoice in place: same number, marked as edited", async () => {
     const { repo, service } = setup();
     const { id } = await service.create(INPUT, { number: null });
 
-    await expect(codeOf(service.update(id, { amountMinor: 1 }))).resolves.toBe(
-      "finances.invoice_issued"
-    );
+    await service.update(id, { notes: "Thanks!" });
+
+    expect(repo.rows[0]?.editedAt).toBeNull();
+
+    await expect(
+      service.update(id, { amountMinor: 1, dueDate: "2026-12-31" })
+    ).resolves.toBe("2026-001");
+
+    expect(repo.rows[0]).toMatchObject({
+      amountMinor: 1,
+      dueDate: "2026-12-31",
+      editedAt: NOW.toISOString(),
+      notes: "Thanks!",
+      number: "2026-001",
+      overdueNotifiedAt: null,
+      status: "sent",
+    });
+    await expect(
+      codeOf(service.update(id, { amountMinor: 2 }, { number: null }))
+    ).resolves.toBe("finances.invoice_issued");
+  });
+
+  it("locks void invoices except notes, and voids instead of deleting", async () => {
+    const { repo, service } = setup();
+    const { id } = await service.create(INPUT, { number: null });
+
     await expect(codeOf(service.issue(id, null))).resolves.toBe(
       "finances.invoice_issued"
     );
@@ -414,9 +438,12 @@ describe(InvoicesService, () => {
       "finances.invoice_issued"
     );
 
-    await service.update(id, { notes: "Thanks!" });
     await service.markVoid(id);
+    await service.update(id, { notes: "Thanks!" });
 
+    await expect(codeOf(service.update(id, { amountMinor: 1 }))).resolves.toBe(
+      "finances.invoice_issued"
+    );
     expect(repo.rows[0]).toMatchObject({
       notes: "Thanks!",
       number: "2026-001",
@@ -527,7 +554,7 @@ describe(InvoicesService, () => {
     expect(repo.rows[0]?.amountMinor).toBe(11_800);
   });
 
-  it("drops VAT when not registered and locks the lines once issued", async () => {
+  it("drops VAT when not registered, also when the issued lines are edited", async () => {
     const { lines, service } = setup();
 
     const { id } = await service.create(
@@ -549,9 +576,22 @@ describe(InvoicesService, () => {
     expect(lines.rows.get(id)).toMatchObject([
       { amountMinor: 50, vatMinor: 0, vatRateBp: 0 },
     ]);
-    await expect(codeOf(service.update(id, { lines: [] }))).resolves.toBe(
-      "finances.invoice_issued"
-    );
+
+    await service.update(id, {
+      lines: [
+        {
+          description: "Development",
+          quantityMilli: 2000,
+          unit: "hrs",
+          unitPriceMinor: 33,
+          vatRateBp: 1800,
+        },
+      ],
+    });
+
+    expect(lines.rows.get(id)).toMatchObject([
+      { amountMinor: 66, vatMinor: 0, vatRateBp: 0 },
+    ]);
   });
 
   it("prices the lines again on issue with the VAT registration it freezes", async () => {

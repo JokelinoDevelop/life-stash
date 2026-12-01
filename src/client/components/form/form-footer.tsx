@@ -32,12 +32,15 @@ export const FormFooter = ({
   secondary,
   start,
   submitLabel,
+  submitLabelShort,
 }: {
   onCancel: () => void;
   /** A second action before Save, e.g. "Save as draft". */
   secondary?: ReactNode;
   start?: ReactNode;
   submitLabel?: string;
+  /** Phones: a shorter Save label, for footers that also carry `start` and `secondary`. */
+  submitLabelShort?: string;
 }) => {
   const form = useFormContext();
   const dialog = useFormDialog();
@@ -47,7 +50,7 @@ export const FormFooter = ({
     <div className="border-divider pb-safe-2.5 flex shrink-0 items-center gap-2 border-t px-3 pt-2.5 md:px-5 md:py-3">
       <div
         className={cn(
-          "flex min-w-0 items-center md:flex-1",
+          "flex shrink-0 items-center md:min-w-0 md:flex-1",
           start === undefined && "hidden md:flex"
         )}
       >
@@ -88,7 +91,14 @@ export const FormFooter = ({
             size="submit"
             type="submit"
           >
-            {submitLabel ?? t("actions.save")}
+            {submitLabelShort === undefined ? (
+              (submitLabel ?? t("actions.save"))
+            ) : (
+              <>
+                <span className="sm:hidden">{submitLabelShort}</span>
+                <span className="max-sm:hidden">{submitLabel}</span>
+              </>
+            )}
             {isSubmitting ? (
               <Loader2 aria-hidden="true" className="animate-spin" />
             ) : (

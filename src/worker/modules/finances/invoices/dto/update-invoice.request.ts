@@ -22,7 +22,10 @@ const invoiceLine = z.object({
 
 export const updateInvoiceParams = z.object({ invoiceId: z.uuid() });
 
-/** Drafts take every field; issued invoices only `notes`; paid ones nothing until marked unpaid. */
+/**
+ * Drafts and sent invoices take every field (a sent one keeps its number); void ones only
+ * `notes`; paid ones nothing until marked unpaid.
+ */
 export const updateInvoiceRequest = z.object({
   amountMinor: z.number().int().min(0).max(100_000_000_000).optional(),
   clientId: z.uuid().optional(),

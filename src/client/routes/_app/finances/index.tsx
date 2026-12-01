@@ -28,7 +28,13 @@ import { useSummaryTotals } from "@/modules/finances/use-summary-totals";
 
 const FinancesPage = () => {
   const { t } = useTranslation("finances");
-  const search = Route.useSearch();
+
+  // Only this page's own keys: opening a dialog changes the URL, but not what
+  // the page behind it shows, so it does not render again.
+  const search = Route.useSearch({
+    select: (all) => overviewSearchSchema.parse(all),
+  });
+
   const navigate = useNavigate({ from: Route.fullPath });
   const dialog = useFinanceDialog();
   const overview = useQuery(overviewQuery(filterOf(search, todayIso())));

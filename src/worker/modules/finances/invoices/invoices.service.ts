@@ -11,6 +11,7 @@ import type { HouseholdRepository } from "../household/household.repository";
 import type { ProjectsService } from "../projects/projects.service";
 import type { FinanceSettingsService } from "../settings/settings.service";
 import type { TransactionRow } from "../transactions/transactions.repository";
+import { editKind } from "./invoice-edit";
 import { InvoiceIssuing, guardNumberRace } from "./invoice-issuing";
 import { priceLines, toLineInputs } from "./invoice-lines";
 import type { InvoiceLineInput, PricedLines } from "./invoice-lines";
@@ -35,11 +36,7 @@ import type {
   InvoiceWithClient,
 } from "./invoices.repository";
 
-const ALREADY_PAID = "finances.invoice_already_paid";
 const ISSUED = "finances.invoice_issued";
-
-/** Fields an issued (sent or void) invoice still lets you change. */
-const EDITABLE_AFTER_ISSUE = new Set<string>(["notes"]);
 
 export type {
   InvoiceDetail,
@@ -131,16 +128,20 @@ export class InvoicesService {
     return await this.#reads.find(invoiceId);
   }
 
-  /** Lines priced with today's VAT registration; null when there are none (recorded). */
+  /**
+   * Lines priced with today's VAT registration (or the one `frozen` when the invoice was
+   * issued); null when there are none (recorded).
+   */
   async #price(
     lines: readonly InvoiceLineInput[] | undefined,
-    shippingMinor: number
+    shippingMinor: number,
+    frozen: { vatRegistered: boolean } | null = null
   ): Promise<PricedLines | null> {
     if (lines === undefined || lines.length === 0) {
       return null;
     }
 
-    const profile = await this.#businessProfile.get();
+    const profile = frozen ?? (await this.#businessProfile.get());
 
     return priceLines(lines, profile?.vatRegistered ?? false, shippingMinor);
   }
@@ -201,28 +202,10 @@ export class InvoicesService {
     return { id: row.id, number: issued.number };
   }
 
-  /** Issued (sent or void) invoices only take notes. */
-  async #updateIssued(
-    invoice: InvoiceWithClient,
-    changes: Partial<InvoiceInput>,
-    issue: IssueRequest
-  ): Promise<string | null> {
-    const locked = Object.entries(changes).some(
-      ([key, value]) => value !== undefined && !EDITABLE_AFTER_ISSUE.has(key)
-    );
-
-    if (locked || issue !== null) {
-      throw domainError(ISSUED);
-    }
-
-    await this.#repo.update(invoice.id, { notes: changes.notes });
-
-    return invoice.number;
-  }
-
   /**
-   * Edits a draft (and optionally issues it). `lines` replaces its lines (empty makes it a
-   * recorded invoice again). Issued invoices only take notes; paid ones are locked.
+   * Edits a draft (and optionally issues it) or a sent invoice, which keeps its number and
+   * your details as issued. `lines` replaces its lines (empty makes it a recorded invoice
+   * again). Void invoices only take notes; paid ones are locked.
    */
   async update(
     invoiceId: string,
@@ -230,14 +213,15 @@ export class InvoicesService {
     issue: IssueRequest = null
   ): Promise<string | null> {
     const invoice = await this.#find(invoiceId);
+    const kind = editKind(invoice, { ...changes, lines }, issue !== null);
 
-    if (invoice.status === "paid") {
-      throw domainError(ALREADY_PAID);
+    if (kind === "notes") {
+      await this.#repo.update(invoiceId, { notes: changes.notes });
+
+      return invoice.number;
     }
 
-    if (invoice.status !== "draft") {
-      return await this.#updateIssued(invoice, { ...changes, lines }, issue);
-    }
+    const issued = kind === "issued";
 
     await this.#checkRefs(
       changes.clientId ?? invoice.clientId,
@@ -249,10 +233,22 @@ export class InvoicesService {
 
     const priced = await this.#price(
       lineInputs,
-      changes.shippingMinor ?? invoice.shippingMinor
+      changes.shippingMinor ?? invoice.shippingMinor,
+      issued ? invoice.issuerSnapshot : null
     );
 
     const patch: InvoicePatch = { ...changes };
+
+    if (issued) {
+      Object.assign(
+        patch,
+        await this.#issuing.editPatch(
+          invoice,
+          changes.clientId,
+          priced !== null
+        )
+      );
+    }
 
     if (priced !== null) {
       patch.amountMinor = priced.totals.totalMinor;
@@ -270,7 +266,11 @@ export class InvoicesService {
       lineInputs === undefined ? undefined : (priced?.rows ?? [])
     );
 
-    return issue === null ? null : await this.issue(invoiceId, issue.number);
+    if (issue === null) {
+      return invoice.number;
+    }
+
+    return await this.issue(invoiceId, issue.number);
   }
 
   /**

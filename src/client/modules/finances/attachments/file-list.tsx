@@ -9,6 +9,7 @@ import { useErrorMessage } from "@/lib/errors";
 import { useListMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
+import { AttachChip } from "./attach-chip";
 import {
   MAX_PDF_BYTES,
   attachmentsQuery,
@@ -204,7 +205,7 @@ export const FileList = ({
   const list = files.data?.photos ?? [];
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
       {(list.length > 0 || pending.length > 0) && (
         <ul className="divide-divider divide-y rounded-md border" ref={rows}>
           {list.map((file) => (
@@ -242,7 +243,14 @@ export const FileList = ({
           ))}
         </ul>
       )}
-      {!compact && (
+      {compact ? (
+        <AttachChip
+          disabled={upload.isPending}
+          onFiles={(picked) => {
+            void onFiles(picked);
+          }}
+        />
+      ) : (
         <DropZone
           disabled={upload.isPending}
           onFiles={(picked) => {

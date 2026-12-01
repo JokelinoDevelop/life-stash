@@ -26,7 +26,13 @@ import { useSummaryTotals } from "@/modules/finances/use-summary-totals";
 const InvoicesPage = () => {
   const { t } = useTranslation("finances");
   const summary = useSummaryTotals();
-  const search = Route.useSearch();
+
+  // Only this page's own keys: opening a dialog changes the URL, but not what
+  // the page behind it shows, so it does not render again.
+  const search = Route.useSearch({
+    select: (all) => invoicesSearchSchema.parse(all),
+  });
+
   const navigate = useNavigate({ from: Route.fullPath });
   const dialog = useFinanceDialog();
   const currentYear = Number(todayIso().slice(0, 4));

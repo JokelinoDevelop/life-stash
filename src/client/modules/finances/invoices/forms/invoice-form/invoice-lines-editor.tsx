@@ -97,7 +97,7 @@ const LineRow = withForm({
           className={
             vatRegistered
               ? "grid grid-cols-2 gap-3 sm:grid-cols-[5rem_5.5rem_minmax(0,1fr)_4.5rem]"
-              : "grid grid-cols-2 gap-3 sm:grid-cols-[5rem_5.5rem_minmax(0,1fr)]"
+              : "grid grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] gap-3 sm:grid-cols-[5rem_5.5rem_minmax(0,1fr)]"
           }
         >
           <form.AppField name={`lines[${index}].quantity`}>
@@ -273,7 +273,7 @@ export const InvoiceLinesEditor = withForm({
             );
           }}
         </form.Field>
-        <div className="flex items-end justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           <div className="flex items-end gap-3">
             <div className="w-28">
               <form.AppField name="currency">

@@ -244,11 +244,7 @@ export const InvoicesView = ({
 
   return (
     <div className="flex flex-col gap-4 md:gap-0">
-      {list.data !== undefined && (
-        <div className="hidden md:block">
-          <InvoicesStats list={list.data} />
-        </div>
-      )}
+      {list.data !== undefined && <InvoicesStats list={list.data} />}
       <InvoicesToolbar
         clients={clients.data?.clients ?? []}
         currentYear={currentYear}

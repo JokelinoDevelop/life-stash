@@ -11,6 +11,7 @@ import { useFormat } from "@/lib/format";
 import { todayIso } from "@/lib/partial-date";
 import { FINANCE_SHORTCUTS } from "@/lib/shortcuts";
 
+import { FinanceBrowseLinks } from "../browse-links";
 import { useFinanceDialog } from "../dialogs/use-finance-dialog";
 import { CashflowPanel } from "./cashflow-panel";
 import { Highlights } from "./highlights";
@@ -116,6 +117,7 @@ export const OverviewView = ({
       </div>
       <ToConfirm overview={data} />
       <WaitingList overview={data} />
+      <FinanceBrowseLinks />
       <div className="hidden gap-4 md:mx-5 md:my-4 md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <CashflowPanel overview={data} search={search} />
         <WhereMoneyWent

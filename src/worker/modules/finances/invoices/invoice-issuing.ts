@@ -174,6 +174,39 @@ export class InvoiceIssuing {
     return { number, numberSeq: parts.seq, numberYear: year };
   }
 
+  /**
+   * What editing a sent invoice adds to the patch: when it was edited, the new client's
+   * details (your own stay as issued), and your details if it only now gets lines.
+   */
+  async editPatch(
+    invoice: {
+      clientId: string;
+      issuerSnapshot: InvoiceIssuerSnapshot | null;
+    },
+    clientId: string | undefined,
+    itemised: boolean
+  ): Promise<{
+    editedAt: string;
+    clientSnapshot?: InvoiceClientSnapshot;
+    issuerSnapshot?: InvoiceIssuerSnapshot;
+  }> {
+    const editedAt = this.#clock.now().toISOString();
+    const moved = clientId !== undefined && clientId !== invoice.clientId;
+
+    return {
+      editedAt,
+      ...(moved && {
+        clientSnapshot: clientSnapshotOf(
+          await this.#clients.requireForEntry(clientId, invoice.clientId)
+        ),
+      }),
+      ...(itemised &&
+        invoice.issuerSnapshot === null && {
+          issuerSnapshot: await this.#businessProfile.issuerSnapshot(),
+        }),
+    };
+  }
+
   async #optionalIssuer(): Promise<InvoiceIssuerSnapshot | null> {
     const profile = await this.#businessProfile.get();
 

@@ -97,7 +97,7 @@ export const MonthBand = ({
   const net = summary === undefined ? [] : netByCurrency(summary);
 
   return (
-    <div className="md:bg-background md:border-divider flex items-baseline gap-3 px-0.5 pb-2 text-sm md:h-8 md:items-center md:border-b md:px-5 md:pb-0 md:text-xs">
+    <div className="md:bg-background md:border-divider flex items-baseline gap-x-3 gap-y-0.5 px-0.5 pb-2 text-sm max-md:flex-wrap md:h-8 md:items-center md:border-b md:px-5 md:pb-0 md:text-xs">
       <h2 className="text-subtle-foreground shrink-0 font-semibold whitespace-nowrap md:font-medium">
         {label(month)}
       </h2>
@@ -124,6 +124,12 @@ export const MonthBand = ({
             <span className="font-semibold max-md:text-sm">
               <Totals sign="±" stack totals={net} />
             </span>
+          </span>
+          {/* Phones: money in and out on a second line. */}
+          <span className="text-muted-foreground basis-full truncate text-xs tabular-nums md:hidden">
+            {t("transactions.in")} <Totals sign="+" totals={summary.income} />
+            {"  ·  "}
+            {t("transactions.out")} <Totals sign="−" totals={summary.expense} />
           </span>
         </>
       )}

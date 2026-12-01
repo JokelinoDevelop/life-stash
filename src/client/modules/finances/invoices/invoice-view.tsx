@@ -39,7 +39,7 @@ const Section = ({
   </section>
 );
 
-/** History, newest first: voided, paid, issued, files attached, created. */
+/** History, newest first: voided, paid, edited, issued, files attached, created. */
 const History = ({ invoice }: { invoice: InvoiceDetail }) => {
   const { t } = useTranslation("finances");
   const format = useFormat();
@@ -55,6 +55,12 @@ const History = ({ invoice }: { invoice: InvoiceDetail }) => {
     invoice.paidAt === null
       ? null
       : { at: invoice.paidAt, label: t("invoices.view.markedPaid") },
+    invoice.editedAt === null
+      ? null
+      : {
+          at: invoice.editedAt.slice(0, 10),
+          label: t("invoices.view.edited"),
+        },
     issuedOn === null
       ? null
       : { at: issuedOn, label: t("invoices.view.markedIssued") },
@@ -90,15 +96,18 @@ const History = ({ invoice }: { invoice: InvoiceDetail }) => {
 };
 
 /**
- * An issued invoice, read-only (3.4): what was sent, files, notes (editable until paid),
- * history. Paid ones are locked until marked unpaid.
+ * An issued invoice (3.4): what was sent, files, notes (editable until paid), history.
+ * Sent ones offer Edit (`onEdit`); paid ones are locked until marked unpaid, void ones
+ * until un-voided.
  */
 export const InvoiceView = ({
   invoice,
   onClose,
+  onEdit,
 }: {
   invoice: InvoiceDetail;
   onClose: () => Promise<void>;
+  onEdit?: () => void;
 }) => {
   const { t } = useTranslation("finances");
   const format = useFormat();
@@ -189,11 +198,13 @@ export const InvoiceView = ({
         <Section title={t("invoices.view.history")}>
           <History invoice={invoice} />
         </Section>
-        <FormNotice icon={<Lock />}>
-          {paid ? t("invoices.view.locked") : t("invoices.view.lockedIssued")}
-        </FormNotice>
+        {(paid || voided) && (
+          <FormNotice icon={<Lock />}>
+            {paid ? t("invoices.view.locked") : t("invoices.view.lockedVoid")}
+          </FormNotice>
+        )}
       </div>
-      <ViewFooter invoice={invoice} onClose={onClose} />
+      <ViewFooter invoice={invoice} onClose={onClose} onEdit={onEdit} />
     </div>
   );
 };

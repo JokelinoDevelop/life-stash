@@ -24,9 +24,14 @@ export const useFinanceDialog = () => {
   const router = useRouter();
   const client = useQueryClient();
 
-  const open = async (target: FinanceDialogTarget): Promise<void> => {
+  /** `replace` swaps the open dialog for another, so closing it returns to the page. */
+  const open = async (
+    target: FinanceDialogTarget,
+    { replace = false }: { replace?: boolean } = {}
+  ): Promise<void> => {
     await prefetchFinanceDialog(client, target);
     await navigate({
+      replace,
       search: (prev) => ({ ...withoutFinanceDialog(prev), ...target }),
       state: { entryDialog: true },
       to: ".",

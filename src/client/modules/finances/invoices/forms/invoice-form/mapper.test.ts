@@ -19,6 +19,7 @@ const DETAIL: InvoiceDetail = {
   currency: "EUR",
   daysOverdue: 0,
   description: "Software development",
+  editedAt: null,
   dueDate: "2026-10-30",
   firstAttachedAt: null,
   id: "i1",

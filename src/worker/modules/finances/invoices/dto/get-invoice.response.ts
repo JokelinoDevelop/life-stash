@@ -27,6 +27,8 @@ export interface GetInvoiceResponse {
     daysOverdue: number;
     sentAt: string | null;
     issuedAt: string | null;
+    /** When it was last changed after being issued. */
+    editedAt: string | null;
     voidedAt: string | null;
     paidAt: string | null;
     createdAt: string;
@@ -66,6 +68,7 @@ export const toGetInvoiceResponse = (
     daysOverdue: detail.daysOverdue,
     description: detail.description,
     dueDate: detail.dueDate,
+    editedAt: detail.editedAt,
     firstAttachedAt: detail.firstAttachedAt,
     id: detail.id,
     issueDate: detail.issueDate,

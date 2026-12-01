@@ -388,10 +388,10 @@ describe("invoices controller", () => {
     });
   });
 
-  it("locks issued invoices: notes only, void instead of delete", async () => {
+  it("edits sent invoices; void ones take notes only, void instead of delete", async () => {
     const { invoiceId } = await setup();
 
-    const edit = await request(alice, "PATCH", `/invoices/${invoiceId}`, {
+    const sentEdit = await request(alice, "PATCH", `/invoices/${invoiceId}`, {
       amountMinor: 1,
     });
 
@@ -402,10 +402,14 @@ describe("invoices controller", () => {
     const removed = await request(alice, "DELETE", `/invoices/${invoiceId}`);
     const voided = await request(alice, "POST", `/invoices/${invoiceId}/void`);
 
-    await expect(read(edit, errorBody)).resolves.toMatchObject({
+    const voidEdit = await request(alice, "PATCH", `/invoices/${invoiceId}`, {
+      amountMinor: 2,
+    });
+
+    expect([sentEdit.status, notes.status]).toStrictEqual([200, 200]);
+    await expect(read(voidEdit, errorBody)).resolves.toMatchObject({
       error: { code: "finances.invoice_issued" },
     });
-    expect(notes.status).toBe(200);
     await expect(read(removed, errorBody)).resolves.toMatchObject({
       error: { code: "finances.invoice_issued" },
     });

@@ -120,6 +120,8 @@ export const financeInvoices = sqliteTable(
     deletedAt: text("deleted_at"),
     description: text("description"),
     dueDate: text("due_date").notNull(),
+    /** When an issued invoice was last changed (ISO timestamp); null if never. */
+    editedAt: text("edited_at"),
     householdId: householdId(),
     id: id(),
     issueDate: text("issue_date").notNull(),

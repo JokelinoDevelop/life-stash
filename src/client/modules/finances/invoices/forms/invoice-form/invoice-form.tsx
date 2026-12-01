@@ -36,6 +36,8 @@ export interface InvoiceFormProps {
   /** The Files section of a recorded invoice (saved list, or files waiting to upload). */
   files?: ReactNode;
   footerStart?: ReactNode;
+  /** Editing an invoice that is already issued: its number, which it keeps. */
+  issuedNumber?: string;
   onCancel: () => void;
   /** Throws the API error on failure; field errors land on their input. */
   onSubmit: (values: InvoiceFormValues, issue: boolean) => Promise<void>;
@@ -48,6 +50,15 @@ const YEAR = /^\d{4}/u;
 /** The year of a `YYYY-MM-DD` issue date (this year while it isn't one yet). */
 const issueYearOf = (issueDate: string): number =>
   Number(YEAR.exec(issueDate)?.[0] ?? new Date().getFullYear());
+
+/** The language a client's invoices are written in (the app's, until one is picked). */
+const languageOf = (
+  clients: readonly InvoiceClientOption[],
+  clientId: string,
+  i18n: { language: string }
+) =>
+  clients.find((row) => row.id === clientId)?.invoiceLanguage ??
+  (i18n.language === "mk" ? "mk" : "en");
 
 /** The preview's data, kept stable until the content changes (see `InvoicePreview`). */
 const PreviewPane = ({
@@ -90,6 +101,7 @@ export const InvoiceForm = ({
   defaultValues,
   files,
   footerStart,
+  issuedNumber,
   onCancel,
   onModeChange,
   onSubmit,
@@ -119,7 +131,7 @@ export const InvoiceForm = ({
     placeholderData: keepPreviousData,
   });
 
-  const nextNumber = next.data?.number ?? null;
+  const nextNumber = issuedNumber ?? next.data?.number ?? null;
   const previousNumber = next.data?.previous ?? null;
 
   const switchMode = (mode: InvoiceMode) => {
@@ -157,10 +169,6 @@ export const InvoiceForm = ({
     }
   };
 
-  const languageOf = (clientId: string) =>
-    clients.find((row) => row.id === clientId)?.invoiceLanguage ??
-    (i18n.language === "mk" ? "mk" : "en");
-
   return (
     <form.Subscribe selector={(state) => state.values.mode}>
       {(mode) => (
@@ -183,6 +191,7 @@ export const InvoiceForm = ({
             <InvoiceEditorFooter
               footerStart={footerStart}
               form={form}
+              issued={issuedNumber !== undefined}
               mode={mode}
               onCancel={onCancel}
               onPreview={preview}
@@ -201,6 +210,7 @@ export const InvoiceForm = ({
             files={files ?? null}
             form={form}
             hasProfile={profile !== null}
+            issued={issuedNumber !== undefined}
             mode={mode}
             nextNumber={nextNumber}
             onSwitchMode={switchMode}
@@ -208,7 +218,7 @@ export const InvoiceForm = ({
             projects={projects}
             termsOf={termsOf}
             unitsFor={(clientId) =>
-              invoiceUnitPicks(i18n, languageOf(clientId))
+              invoiceUnitPicks(i18n, languageOf(clients, clientId, i18n))
             }
             vatRegistered={vatRegistered}
           />

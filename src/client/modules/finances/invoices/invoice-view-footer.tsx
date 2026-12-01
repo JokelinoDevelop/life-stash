@@ -3,6 +3,7 @@ import {
   Copy,
   Download,
   MoreHorizontal,
+  Pencil,
   RefreshCw,
   Undo2,
 } from "lucide-react";
@@ -154,17 +155,21 @@ const DesktopFooter = ({
 );
 
 /**
- * Footer actions by status: void / mark paid (sent), mark unpaid (paid), un-void (void),
- * duplicate (all); itemised: download and regenerate the PDF.
+ * Footer actions by status: edit / void / mark paid (sent), mark unpaid (paid), un-void
+ * (void), duplicate (all); itemised: download and regenerate the PDF.
  */
 export const ViewFooter = ({
   invoice,
   onClose,
+  onEdit,
 }: {
   invoice: InvoiceDetail;
   onClose: () => Promise<void>;
+  /** Opens the editor for a sent invoice; absent when it can't be edited. */
+  onEdit?: () => void;
 }) => {
   const { t } = useTranslation("finances");
+  const { t: tc } = useTranslation();
   const dialog = useFinanceDialog();
   const actions = useInvoiceActions();
   const download = useDownloadInvoicePdf();
@@ -190,6 +195,16 @@ export const ViewFooter = ({
 
   // `start`: quiet buttons on the left on desktop; `end`: beside Duplicate.
   const extras: (FooterAction & { show: boolean; place: "start" | "end" })[] = [
+    {
+      icon: <Pencil />,
+      id: "edit",
+      label: tc("actions.edit"),
+      onSelect: () => {
+        onEdit?.();
+      },
+      place: "start",
+      show: onEdit !== undefined,
+    },
     {
       icon: <Ban />,
       id: "void",

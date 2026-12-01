@@ -242,7 +242,13 @@ export const FormDialog = ({
   const handleOpenChange = (next: boolean) => {
     if (next) {
       onOpenChange(true);
-    } else {
+
+      return;
+    }
+
+    // A confirm question sits outside the form: answering it is not a tap away
+    // from the form, so it must not close it (or ask to discard what was typed).
+    if (document.querySelector('[role="alertdialog"]') === null) {
       controls.requestClose();
     }
   };

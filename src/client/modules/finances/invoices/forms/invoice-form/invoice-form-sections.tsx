@@ -56,6 +56,7 @@ export const InvoiceClientSection = withForm({
   props: {
     clients: NO_CLIENTS,
     nextNumber: noNumber(),
+    numbered: true,
     previousNumber: noNumber(),
     projects: NO_PROJECTS,
   },
@@ -63,6 +64,7 @@ export const InvoiceClientSection = withForm({
     clients,
     form,
     nextNumber,
+    numbered,
     previousNumber,
     projects,
   }) {
@@ -132,22 +134,25 @@ export const InvoiceClientSection = withForm({
             }}
           </form.AppField>
           <div className="grid gap-4 sm:grid-cols-2">
-            <form.AppField name="number">
-              {(field) => (
-                <field.TextField
-                  description={
-                    previousNumber === null
-                      ? t("invoices.form.numberHintFirst")
-                      : t("invoices.form.numberHint", {
-                          number: previousNumber,
-                        })
-                  }
-                  label={t("invoices.form.number")}
-                  optional
-                  placeholder={nextNumber ?? undefined}
-                />
-              )}
-            </form.AppField>
+            {/* An issued invoice keeps the number it was sent with. */}
+            {numbered && (
+              <form.AppField name="number">
+                {(field) => (
+                  <field.TextField
+                    description={
+                      previousNumber === null
+                        ? t("invoices.form.numberHintFirst")
+                        : t("invoices.form.numberHint", {
+                            number: previousNumber,
+                          })
+                    }
+                    label={t("invoices.form.number")}
+                    optional
+                    placeholder={nextNumber ?? undefined}
+                  />
+                )}
+              </form.AppField>
+            )}
             <form.Subscribe selector={(state) => state.values.issueDate}>
               {(issueDate) => (
                 <form.AppField name="period">
