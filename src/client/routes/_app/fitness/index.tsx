@@ -46,6 +46,7 @@ const FitnessPage = () => {
   const goToday = () => {
     void navigate({
       replace: true,
+      resetScroll: false,
       search: ({ day: _day, month: _month, ...prev }) => prev,
     });
   };
@@ -125,6 +126,8 @@ const FitnessPage = () => {
         onDayChange={(next) => {
           void navigate({
             replace: true,
+            // Picking a day or month keeps the page where it is.
+            resetScroll: false,
             search: ({ day: _day, month: _month, ...prev }) =>
               next === today ? prev : { ...prev, day: next },
           });
@@ -134,6 +137,8 @@ const FitnessPage = () => {
           // day list never shows a day whose sessions aren't loaded.
           void navigate({
             replace: true,
+            // Picking a day or month keeps the page where it is.
+            resetScroll: false,
             search: ({ day: _day, month: _month, ...prev }) =>
               next === today.slice(0, 7)
                 ? prev
