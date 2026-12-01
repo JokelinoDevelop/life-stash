@@ -105,6 +105,41 @@ const DesktopFormDialog = ({
   );
 };
 
+const noCleanup = () => {
+  // Nothing was scheduled.
+};
+
+/** Wait for the sheet to slide up before focusing, so the keyboard doesn't fight the slide. */
+const PHONE_FOCUS_DELAY_MS = 320;
+
+/**
+ * Phones: a money sheet opens on its amount (marked `data-phone-autofocus`),
+ * the one field every entry needs. Other sheets focus nothing, so the
+ * keyboard doesn't cover them on open. Only an empty amount is focused (a
+ * new entry); editing opens without the keyboard.
+ */
+const usePhoneAutofocus = (open: boolean) => {
+  useEffect(() => {
+    if (!open) {
+      return noCleanup;
+    }
+
+    const timer = setTimeout(() => {
+      const field = document.querySelector<HTMLInputElement>(
+        '[data-slot="drawer-content"] [data-phone-autofocus]'
+      );
+
+      if (field !== null && field.value === "") {
+        field.focus({ preventScroll: true });
+      }
+    }, PHONE_FOCUS_DELAY_MS);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [open]);
+};
+
 const MobileFormDialog = ({
   children,
   description,
@@ -112,21 +147,37 @@ const MobileFormDialog = ({
   open,
   size,
   title,
-}: FormDialogProps) => (
-  <Drawer onOpenChange={onOpenChange} open={open} repositionInputs={false}>
-    <DrawerContent
-      className={size === "full" ? "h-[96dvh] max-h-[96dvh]" : "max-h-[92dvh]"}
-    >
-      <DrawerHeader align="start">
-        <DrawerTitle>{title}</DrawerTitle>
-        <DrawerDescription className="sr-only">
-          {description ?? title}
-        </DrawerDescription>
-      </DrawerHeader>
-      {children}
-    </DrawerContent>
-  </Drawer>
-);
+}: FormDialogProps) => {
+  usePhoneAutofocus(open);
+
+  return (
+    <Drawer onOpenChange={onOpenChange} open={open} repositionInputs={false}>
+      <DrawerContent
+        className={
+          size === "full" ? "h-[96dvh] max-h-[96dvh]" : "max-h-[92dvh]"
+        }
+        // Don't focus the first field: on a phone that opens the keyboard over
+        // the sheet. The sheet itself takes focus (for screen readers); money
+        // sheets then move it to the amount (usePhoneAutofocus).
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+
+          if (event.currentTarget instanceof HTMLElement) {
+            event.currentTarget.focus({ preventScroll: true });
+          }
+        }}
+      >
+        <DrawerHeader align="start">
+          <DrawerTitle>{title}</DrawerTitle>
+          <DrawerDescription className="sr-only">
+            {description ?? title}
+          </DrawerDescription>
+        </DrawerHeader>
+        {children}
+      </DrawerContent>
+    </Drawer>
+  );
+};
 
 const DiscardConfirm = ({
   onDiscard,

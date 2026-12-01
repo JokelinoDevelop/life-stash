@@ -462,16 +462,22 @@
 /* Car hero (phones): the car's tint as a deep gradient, a scrim so white text
    reads on any photo (its buttons use the `glass` Button variant). */
 @utility car-hero-gradient {
+  /* Dark mode tints are brighter (tuned for small icons), so the hero takes
+     them darker there; the white name keeps its contrast. */
+  --hero-base: var(--hero);
+  :where(.dark) & {
+    --hero-base: color-mix(in oklch, var(--hero) 60%, black);
+  }
   background:
     radial-gradient(
       120% 90% at 100% 0%,
-      color-mix(in oklch, var(--hero) 70%, white) 0%,
+      color-mix(in oklch, var(--hero-base) 70%, white) 0%,
       transparent 55%
     ),
     linear-gradient(
       150deg,
-      var(--hero),
-      color-mix(in oklch, var(--hero) 55%, black)
+      var(--hero-base),
+      color-mix(in oklch, var(--hero-base) 55%, black)
     );
 }
 @utility car-hero-scrim {
@@ -601,6 +607,65 @@
   pointer-events: auto;
 }
 
+/* Key hints mean nothing without a keyboard: hidden on touch screens wherever
+   they appear (buttons, menus, the command menu), not per use. */
+@media (pointer: coarse) {
+  :is(
+    [data-slot="kbd"],
+    [data-slot="kbd-group"],
+    [data-slot="dropdown-menu-shortcut"],
+    [data-slot="command-shortcut"]
+  ) {
+    display: none;
+  }
+}
+
+/* Touch targets: on touch screens every small control (chips, segmented
+   options, compact selects, inline row buttons, section links such as "All")
+   gets an invisible hit area of at least 44 × 44 around it, so it stays
+   visually crisp but is easy to hit. Percentages of top/bottom resolve against
+   the control's own height, so a 24px button grows 10px each way and a 48px one
+   not at all. Controls that draw their own ::after (calendar days, stretched
+   row links) are left alone. */
+@media (pointer: coarse) {
+  :is(
+    [data-slot="button"],
+    [data-slot="toggle"],
+    [data-slot="toggle-group-item"],
+    [data-slot="select-trigger"],
+    [data-section-action] :is(a, button)
+  ):not([class*="after:"]) {
+    position: relative;
+  }
+
+  :is(
+      [data-slot="button"],
+      [data-slot="toggle"],
+      [data-slot="toggle-group-item"],
+      [data-slot="select-trigger"],
+      [data-section-action] :is(a, button)
+    ):not([class*="after:"])::after {
+    content: "";
+    position: absolute;
+    top: min(0px, calc((100% - 44px) / 2));
+    right: min(0px, calc((100% - 44px) / 2));
+    bottom: min(0px, calc((100% - 44px) / 2));
+    left: min(0px, calc((100% - 44px) / 2));
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes sheet-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+
 /* A small, visible grabber (36 × 4) instead of shadcn's wide grey bar. */
 [data-slot="drawer-handle"] {
   width: 2.25rem;
@@ -631,6 +696,32 @@
       [data-size="chip"]
     ) {
     height: 2.75rem;
+  }
+  /* Confirms are action sheets on phones: docked at the bottom within thumb
+     reach, full width, with 48px buttons (primary on top, Cancel under it). */
+  [data-slot="alert-dialog-content"] {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    translate: none;
+    gap: 1.25rem;
+    padding: 1.5rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    border-radius: 1rem 1rem 0 0;
+    background: var(--card);
+    animation: sheet-up var(--motion-slide, 280ms) var(--ease-slide, ease-out);
+  }
+  [data-slot="alert-dialog-content"][data-closed] {
+    animation: sheet-down var(--motion-fast, 100ms) ease-in forwards;
+  }
+  [data-slot="alert-dialog-header"] {
+    place-items: start;
+    text-align: left;
+  }
+  [data-slot="alert-dialog-footer"] [data-slot="button"] {
+    height: 3rem;
+    font-size: 1rem;
   }
   /* Pill tabs on the grey canvas: the active tab is a raised white chip
      (bar tabs draw an underline instead). */
@@ -703,7 +794,8 @@
   [data-sonner-toaster][data-x-position] {
     left: 50% !important;
     right: auto !important;
-    width: min(22rem, calc(100vw - 2rem)) !important;
+    /* Narrow, so it reads as a passing note and leaves the rows around it visible. */
+    width: min(19rem, calc(100vw - 4rem)) !important;
     transform: translateX(-50%);
   }
   [data-sonner-toaster] [data-sonner-toast] {

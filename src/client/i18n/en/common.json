@@ -114,6 +114,21 @@
     "inDistance": "in {{distance}}",
     "overDistance": "{{distance}} over"
   },
+  "quickAdd": {
+    "money": "Money",
+    "car": "Car",
+    "fitness": "Fitness",
+    "expense": "Expense",
+    "income": "Income",
+    "invoice": "Invoice",
+    "carExpense": "Fuel & costs",
+    "service": "Service",
+    "session": "Training",
+    "weight": "Weight"
+  },
+  "offline": {
+    "notice": "You're offline · showing what was already loaded"
+  },
   "update": {
     "available": "A new version of LifeStash is available.",
     "reload": "Reload"

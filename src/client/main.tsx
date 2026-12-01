@@ -33,7 +33,10 @@ const queryClient = new QueryClient({
           error instanceof ApiClientError &&
           error.status >= 400 &&
           error.status < 500
-        ) && failureCount < 2,
+        ) && failureCount < 1,
+      // Offline, still try once (cached data or the service worker may answer)
+      // and fail to the page's error state, instead of a skeleton that waits forever.
+      networkMode: "offlineFirst",
       staleTime: 30_000,
     },
   },

@@ -1,9 +1,14 @@
+import { NO_RATES } from "@shared/domain/exchange";
 import type { MoneyTotal } from "@shared/domain/money";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { Money } from "@/components/app/money";
+import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+import { headline } from "../overview/money-split";
+import { financeSettingsQuery } from "../settings/finance-settings.queries";
 import type { MonthSummary } from "./group-by-month";
 import { netByCurrency } from "./group-by-month";
 
@@ -34,14 +39,12 @@ export const useMonthLabel = () => {
   };
 };
 
-/** Amounts per currency: " · " between them on desktop, stacked on phones. */
+/** Amounts per currency with " · " between them. */
 const Totals = ({
   sign,
-  stack = false,
   totals,
 }: {
   sign: "+" | "−" | "±";
-  stack?: boolean;
   totals: readonly MoneyTotal[];
 }) => {
   if (totals.length === 0) {
@@ -49,11 +52,7 @@ const Totals = ({
   }
 
   return (
-    <span
-      className={cn(
-        stack && "max-md:inline-flex max-md:flex-col max-md:items-end"
-      )}
-    >
+    <span>
       {totals.map((total, index) => {
         let prefix: string = sign;
 
@@ -69,9 +68,7 @@ const Totals = ({
             )}
             key={total.currency}
           >
-            {index > 0 && (
-              <span className={cn(stack && "max-md:hidden")}> · </span>
-            )}
+            {index > 0 && <span> · </span>}
             <Money
               amountMinor={total.amountMinor}
               currency={total.currency}
@@ -80,6 +77,33 @@ const Totals = ({
           </span>
         );
       })}
+    </span>
+  );
+};
+
+/**
+ * Phones: one figure for the month, the net in the main currency ("≈" when
+ * other currencies were converted). Without every rate, the per-currency nets.
+ */
+const PhoneNet = ({ net }: { net: readonly MoneyTotal[] }) => {
+  const format = useFormat();
+  const rates = useQuery(financeSettingsQuery).data?.exchangeRates ?? NO_RATES;
+  const figure = net.length > 1 ? headline(net, format.currency, rates) : null;
+
+  if (figure?.converted !== true || figure.primary === null) {
+    return <Totals sign="±" totals={net} />;
+  }
+
+  const { amountMinor, currency } = figure.primary;
+
+  return (
+    <span className={cn(amountMinor < 0 && "text-destructive")}>
+      ≈{" "}
+      <Money
+        amountMinor={amountMinor}
+        currency={currency}
+        sign={amountMinor < 0 ? "−" : "+"}
+      />
     </span>
   );
 };
@@ -119,17 +143,18 @@ export const MonthBand = ({
               <Totals sign="−" totals={summary.expense} />
             </span>
           </span>
-          <span className="text-muted-foreground flex items-baseline gap-1 text-right tabular-nums max-md:text-xs md:inline md:min-w-24">
+          <span className="text-muted-foreground hidden text-right tabular-nums md:inline md:min-w-24">
             {t("transactions.net")}{" "}
-            <span className="font-semibold max-md:text-sm">
-              <Totals sign="±" stack totals={net} />
+            <span className="font-semibold">
+              <Totals sign="±" totals={net} />
             </span>
           </span>
-          {/* Phones: money in and out on a second line. */}
-          <span className="text-muted-foreground basis-full truncate text-xs tabular-nums md:hidden">
-            {t("transactions.in")} <Totals sign="+" totals={summary.income} />
-            {"  ·  "}
-            {t("transactions.out")} <Totals sign="−" totals={summary.expense} />
+          {/* Phones: just the month's net, one figure (in and out are in the rows). */}
+          <span className="text-muted-foreground flex items-baseline gap-1 text-xs tabular-nums md:hidden">
+            {t("transactions.net")}{" "}
+            <span className="text-sm font-semibold">
+              <PhoneNet net={net} />
+            </span>
           </span>
         </>
       )}

@@ -16,6 +16,8 @@
     "currency": "Currency",
     "odometer": "Odometer",
     "quantity": "Litres",
+    "odometerShort": "Odometer",
+    "litres": "Litres",
     "notes": "Notes"
   },
   "categories": {
@@ -26,5 +28,7 @@
     "parking": "Parking",
     "other": "Other"
   },
+  "perLitre": "{{price}} / L",
+  "notePlaceholder": "Add a note…",
   "litres": "{{value}} L"
 }

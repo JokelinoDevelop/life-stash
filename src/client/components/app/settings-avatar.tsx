@@ -15,7 +15,7 @@ export const SettingsAvatar = () => {
       className="flex size-11 shrink-0 items-center justify-center rounded-full active:opacity-70"
       to="/settings"
     >
-      <span className="bg-foreground text-background flex size-7.5 items-center justify-center rounded-full text-xs font-semibold">
+      <span className="bg-foreground text-background dark:bg-secondary dark:text-foreground flex size-7.5 items-center justify-center rounded-full text-xs font-semibold">
         {name.slice(0, 1).toLocaleUpperCase()}
       </span>
     </Link>

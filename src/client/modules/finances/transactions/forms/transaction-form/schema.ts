@@ -7,7 +7,6 @@ import {
   optionalText,
   parseAmount,
   requiredAmount,
-  requiredText,
 } from "@/lib/form-schemas";
 
 export const transactionFormSchema = z.object({
@@ -20,7 +19,8 @@ export const transactionFormSchema = z.object({
   clientId: z.string(),
   currency: z.enum(CURRENCIES),
   date: isoDateField,
-  description: requiredText(120),
+  /** Optional: a blank one is saved as the category's name (transaction-form.tsx). */
+  description: optionalText(120),
   kind: z.enum(TRANSACTION_KINDS),
   notes: optionalText(1000),
 });

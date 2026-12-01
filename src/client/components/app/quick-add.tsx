@@ -1,17 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
+import { useParams } from "@tanstack/react-router";
 import {
+  ArrowDownLeft,
   ArrowLeft,
-  ArrowLeftRight,
-  ChevronRight,
+  ArrowUpRight,
+  ChevronDown,
   Dumbbell,
+  Fuel,
   FileText,
   Plus,
-  Receipt,
   Scale,
   Wrench,
 } from "lucide-react";
 import { useState } from "react";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
@@ -20,141 +21,160 @@ import { useFitnessDialog } from "@/modules/fitness/dialogs/use-fitness-dialog";
 import { carsQuery } from "@/modules/garage/cars/cars.queries";
 import { useEntryDialog } from "@/modules/garage/entry-dialogs/use-entry-dialog";
 
+import { CarPicker, Group, Tile } from "./quick-add-parts";
+import type { CarOption } from "./quick-add-parts";
+
 type CarEntry = "service" | "expense";
 
-interface CarOption {
-  id: string;
-  name: string;
-}
+/** The car Quick add logs for, remembered between visits (per device). */
+const LAST_CAR_KEY = "lifestash.quickAddCar";
 
-const Option = ({
-  icon,
-  label,
-  onSelect,
-  trailing,
-}: {
-  icon?: ReactNode;
-  label: string;
-  onSelect: () => void;
-  trailing?: ReactNode;
-}) => (
-  <li>
-    <button
-      className="active:bg-accent flex min-h-13 w-full items-center gap-3 px-4 text-left font-medium transition-colors [&_svg]:size-5"
-      onClick={onSelect}
-      type="button"
-    >
-      {icon !== undefined && (
-        <span className="text-muted-foreground flex shrink-0">{icon}</span>
-      )}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {trailing}
-    </button>
-  </li>
-);
+const readLastCar = (): string | null => {
+  try {
+    return localStorage.getItem(LAST_CAR_KEY);
+  } catch {
+    return null;
+  }
+};
 
-/** The first step: what to add. Car entries only when there is a car. */
+const storeLastCar = (id: string) => {
+  try {
+    localStorage.setItem(LAST_CAR_KEY, id);
+  } catch {
+    // Storage can be unavailable (private mode); the choice lasts this session.
+  }
+};
+
+/** The first step: what to add, grouped by module. Car entries only with a car. */
 const WhatToAdd = ({
-  hasCars,
+  car,
+  hasSeveralCars,
   onCarEntry,
+  onChangeCar,
   onClose,
 }: {
-  hasCars: boolean;
+  car: CarOption | null;
+  hasSeveralCars: boolean;
   onCarEntry: (dialog: CarEntry) => void;
+  onChangeCar: () => void;
   onClose: () => void;
 }) => {
-  const { t: tFinances } = useTranslation("finances");
-  const { t: tVisits } = useTranslation("garageVisits");
-  const { t: tExpenses } = useTranslation("garageExpenses");
-  const { t: tFitness } = useTranslation("fitness");
+  const { t } = useTranslation();
   const financeDialog = useFinanceDialog();
   const fitnessDialog = useFitnessDialog();
 
   return (
-    <ul className="divide-divider divide-y">
-      <Option
-        icon={<ArrowLeftRight />}
-        label={tFinances("transactions.log")}
-        onSelect={() => {
-          onClose();
-          void financeDialog.open({ dialog: "transaction" });
-        }}
-      />
-      <Option
-        icon={<FileText />}
-        label={tFinances("invoices.new")}
-        onSelect={() => {
-          onClose();
-          void financeDialog.open({ dialog: "invoice" });
-        }}
-      />
-      <Option
-        icon={<Dumbbell />}
-        label={tFitness("sessions.add")}
-        onSelect={() => {
-          onClose();
-          void fitnessDialog.open({ dialog: "session" });
-        }}
-      />
-      <Option
-        icon={<Scale />}
-        label={tFitness("weight.add")}
-        onSelect={() => {
-          onClose();
-          void fitnessDialog.open({ dialog: "weight" });
-        }}
-      />
-      {hasCars && (
-        <>
-          <Option
-            icon={<Wrench />}
-            label={tVisits("history.add")}
-            onSelect={() => {
-              onCarEntry("service");
-            }}
-          />
-          <Option
-            icon={<Receipt />}
-            label={tExpenses("add")}
+    <div className="flex flex-col gap-5 px-4">
+      <Group title={t("quickAdd.money")}>
+        <Tile
+          icon={<ArrowUpRight />}
+          label={t("quickAdd.expense")}
+          onSelect={() => {
+            onClose();
+            void financeDialog.open({
+              dialog: "transaction",
+              entryKind: "expense",
+            });
+          }}
+          tint="orange"
+        />
+        <Tile
+          icon={<ArrowDownLeft />}
+          label={t("quickAdd.income")}
+          onSelect={() => {
+            onClose();
+            void financeDialog.open({
+              dialog: "transaction",
+              entryKind: "income",
+            });
+          }}
+          tint="green"
+        />
+        <Tile
+          icon={<FileText />}
+          label={t("quickAdd.invoice")}
+          onSelect={() => {
+            onClose();
+            void financeDialog.open({ dialog: "invoice" });
+          }}
+          tint="blue"
+        />
+      </Group>
+      {car !== null && (
+        <Group
+          action={
+            hasSeveralCars ? (
+              <button
+                className="text-primary relative flex items-center gap-0.5 text-xs font-medium after:absolute after:-inset-x-2 after:-inset-y-3"
+                onClick={onChangeCar}
+                type="button"
+              >
+                {car.name}
+                <ChevronDown className="size-3.5" />
+              </button>
+            ) : (
+              <span className="text-muted-foreground truncate text-xs">
+                {car.name}
+              </span>
+            )
+          }
+          title={t("quickAdd.car")}
+        >
+          <Tile
+            icon={<Fuel />}
+            label={t("quickAdd.carExpense")}
             onSelect={() => {
               onCarEntry("expense");
             }}
+            tint="amber"
           />
-        </>
+          <Tile
+            icon={<Wrench />}
+            label={t("quickAdd.service")}
+            onSelect={() => {
+              onCarEntry("service");
+            }}
+            tint="slate"
+          />
+        </Group>
       )}
-    </ul>
+      <Group title={t("quickAdd.fitness")}>
+        <Tile
+          icon={<Dumbbell />}
+          label={t("quickAdd.session")}
+          onSelect={() => {
+            onClose();
+            void fitnessDialog.open({ dialog: "session" });
+          }}
+          tint="purple"
+        />
+        <Tile
+          icon={<Scale />}
+          label={t("quickAdd.weight")}
+          onSelect={() => {
+            onClose();
+            void fitnessDialog.open({ dialog: "weight" });
+          }}
+          tint="teal"
+        />
+      </Group>
+    </div>
   );
 };
 
-const CarPicker = ({
-  cars,
-  onPick,
-}: {
-  cars: CarOption[];
-  onPick: (car: string) => void;
-}) => (
-  <ul className="divide-divider divide-y">
-    {cars.map((car) => (
-      <Option
-        key={car.id}
-        label={car.name}
-        onSelect={() => {
-          onPick(car.id);
-        }}
-        trailing={<ChevronRight className="text-muted-foreground size-4" />}
-      />
-    ))}
-  </ul>
-);
-
 /**
- * The tab bar's middle button: a bottom sheet to log the common things from
- * any screen. Car entries ask which car first when there is more than one.
+ * The tab bar's middle button: a bottom sheet of tiles to log the common
+ * things from any screen, grouped Money · Car · Fitness. Car entries go to
+ * the car whose page you're on, or else the one used last (changed from the
+ * Car group's heading), so they open in one tap.
  */
 export const QuickAdd = () => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [pickingFor, setPickingFor] = useState<CarEntry | null>(null);
+  const [pickingCar, setPickingCar] = useState(false);
+  const [carId, setCarId] = useState<string | null>(readLastCar);
+  // A car chosen in this sheet wins over the page's car until the sheet closes.
+  const [picked, setPicked] = useState<string | null>(null);
   const cars = useQuery(carsQuery(false));
   const entryDialog = useEntryDialog();
 
@@ -162,23 +182,30 @@ export const QuickAdd = () => {
     (car) => car.archivedAt === null
   );
 
+  // On a car's page, car entries are for that car; elsewhere, the one used last.
+  const { carId: pageCarId } = useParams({ strict: false });
+
+  const preferred = [picked, pageCarId, carId];
+
+  const car =
+    preferred
+      .map((id) => active.find((option) => option.id === id))
+      .find((option) => option !== undefined) ??
+    active[0] ??
+    null;
+
   const close = () => {
     setOpen(false);
   };
 
-  const openCarEntry = (dialog: CarEntry, car: string) => {
-    close();
-    void entryDialog.open({ car, dialog });
-  };
-
-  const startCarEntry = (dialog: CarEntry) => {
-    const [only] = active;
-
-    if (active.length === 1 && only !== undefined) {
-      openCarEntry(dialog, only.id);
-    } else {
-      setPickingFor(dialog);
+  const openCarEntry = (dialog: CarEntry) => {
+    if (car === null) {
+      return;
     }
+
+    storeLastCar(car.id);
+    close();
+    void entryDialog.open({ car: car.id, dialog });
   };
 
   return (
@@ -187,7 +214,8 @@ export const QuickAdd = () => {
         setOpen(next);
 
         if (!next) {
-          setPickingFor(null);
+          setPickingCar(false);
+          setPicked(null);
         }
       }}
       open={open}
@@ -205,12 +233,12 @@ export const QuickAdd = () => {
       <DrawerContent>
         <div className="pb-safe-4 flex flex-col">
           <div className="flex min-h-12 items-center gap-1 px-2 pt-2">
-            {pickingFor !== null && (
+            {pickingCar && (
               <button
                 aria-label={t("actions.back")}
-                className="text-muted-foreground flex size-9 items-center justify-center rounded-md"
+                className="text-muted-foreground flex size-11 items-center justify-center rounded-md"
                 onClick={() => {
-                  setPickingFor(null);
+                  setPickingCar(false);
                 }}
                 type="button"
               >
@@ -219,22 +247,30 @@ export const QuickAdd = () => {
             )}
             <div className="px-2">
               <DrawerTitle>
-                {pickingFor === null ? t("nav.quickAdd") : t("nav.pickCar")}
+                {pickingCar ? t("nav.pickCar") : t("nav.quickAdd")}
               </DrawerTitle>
             </div>
           </div>
-          {pickingFor === null ? (
-            <WhatToAdd
-              hasCars={active.length > 0}
-              onCarEntry={startCarEntry}
-              onClose={close}
-            />
-          ) : (
+          {pickingCar ? (
             <CarPicker
               cars={active}
-              onPick={(car) => {
-                openCarEntry(pickingFor, car);
+              current={car?.id ?? null}
+              onPick={(id) => {
+                setCarId(id);
+                setPicked(id);
+                storeLastCar(id);
+                setPickingCar(false);
               }}
+            />
+          ) : (
+            <WhatToAdd
+              car={car}
+              hasSeveralCars={active.length > 1}
+              onCarEntry={openCarEntry}
+              onChangeCar={() => {
+                setPickingCar(true);
+              }}
+              onClose={close}
             />
           )}
         </div>

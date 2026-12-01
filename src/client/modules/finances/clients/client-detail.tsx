@@ -225,6 +225,8 @@ export const ClientDetail = ({
       : t("clients.pays", { days: client.paymentTermsDays }),
   ].filter((part) => part !== null);
 
+  const isEmployer = client.kind === "employer";
+
   return (
     <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,1fr)_16rem] md:gap-0">
       <div className="md:border-divider flex min-w-0 flex-col gap-5 md:gap-0 md:border-r">
@@ -242,7 +244,11 @@ export const ClientDetail = ({
             </p>
           </div>
         </header>
-        <StatPanel bleed className="md:border-t">
+        {/* An employer pays a salary: no invoices, so no unpaid or days-to-pay figures. */}
+        <StatPanel
+          bleed
+          className={cn("md:border-t", isEmployer && "md:grid-cols-2")}
+        >
           <Stat
             label={t("clients.earnedIn", { year })}
             value={<AnimatedTotals values={client.earnedThisYear} />}
@@ -251,18 +257,22 @@ export const ClientDetail = ({
             label={t("clients.allTime")}
             value={<AnimatedTotals values={client.earnedAllTime} />}
           />
-          <Stat
-            label={t("invoices.unpaid")}
-            value={<AnimatedTotals values={client.unpaid} />}
-          />
-          <Stat
-            label={t("clients.usuallyPays")}
-            value={
-              client.averageDaysToGetPaid === null
-                ? "—"
-                : t("clients.days", { count: client.averageDaysToGetPaid })
-            }
-          />
+          {!isEmployer && (
+            <Stat
+              label={t("invoices.unpaid")}
+              value={<AnimatedTotals values={client.unpaid} />}
+            />
+          )}
+          {!isEmployer && (
+            <Stat
+              label={t("clients.usuallyPays")}
+              value={
+                client.averageDaysToGetPaid === null
+                  ? "—"
+                  : t("clients.days", { count: client.averageDaysToGetPaid })
+              }
+            />
+          )}
         </StatPanel>
         <InvoicesList data={detail.data} />
         {client.kind === "client" && <ProjectsSection clientId={client.id} />}

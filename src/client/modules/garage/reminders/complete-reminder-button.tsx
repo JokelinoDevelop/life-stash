@@ -35,7 +35,7 @@ const CompletionLink = ({
 /**
  * "Done" opens a prefilled entry: a service visit for service reminders, an expense for
  * insurance/registration. Saving that entry completes the reminder and schedules the next.
- * `circle` is the phone check circle; `hover` shows "Mark done" on desktop row hover.
+ * `circle` is the phone check button (a filled tile with a check); `hover` shows "Mark done" on desktop row hover.
  */
 export const CompleteReminderButton = ({
   carId,
@@ -56,8 +56,10 @@ export const CompleteReminderButton = ({
         label={t("actions.markDoneOf", { title: reminder.title })}
         reminder={reminder}
       >
-        <span className="text-muted-foreground/0 group-hover/done:text-muted-foreground border-muted-foreground/40 flex size-6 items-center justify-center rounded-full border-2 transition-colors">
-          <Check className="size-3.5" />
+        {/* A filled tile with a visible check, so it never reads as a second
+            status ring (an empty ring means "later"). */}
+        <span className="bg-accent text-subtle-foreground group-active/done:bg-primary group-active/done:text-primary-foreground flex size-8 items-center justify-center rounded-full transition-colors">
+          <Check className="size-4" strokeWidth={2.5} />
         </span>
       </CompletionLink>
     );

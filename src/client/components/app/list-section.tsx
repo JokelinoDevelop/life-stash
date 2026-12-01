@@ -26,7 +26,7 @@ export const SectionHeading = ({
         </span>
       )}
     </h2>
-    {action}
+    {action !== undefined && <span data-section-action="">{action}</span>}
   </div>
 );
 

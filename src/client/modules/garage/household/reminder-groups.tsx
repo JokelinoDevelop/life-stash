@@ -72,9 +72,11 @@ export const ReminderRow = ({
 /** Overdue and next-30-day reminders in one list; everything else is on Today. */
 export const DueReminders = ({
   cars,
+  className,
   reminders,
 }: {
   cars: readonly CarListItem[];
+  className?: string;
   reminders: readonly HouseholdReminder[];
 }) => {
   const { t } = useTranslation("garage");
@@ -91,6 +93,7 @@ export const DueReminders = ({
           {tc("nav.today")}
         </Link>
       }
+      className={className}
       count={urgent.length}
       title={t("home.reminders")}
     >

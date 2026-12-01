@@ -182,7 +182,7 @@ export const ErrorState = ({
   return (
     <div
       className={cn(
-        "flex items-start gap-3 rounded-lg border px-4 py-3 md:mx-5 md:my-4",
+        "surface bg-card flex items-start gap-3 rounded-lg border px-4 py-3 md:mx-5 md:my-4",
         className
       )}
       role="alert"

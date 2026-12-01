@@ -132,7 +132,12 @@ const GarageContent = ({
         overdue={overdue}
         year={year}
       />
-      <DueReminders cars={cars} reminders={overview.reminders} />
+      {/* Phones: the cars come first; the same reminders lead Today. */}
+      <DueReminders
+        cars={cars}
+        className="max-md:order-1"
+        reminders={overview.reminders}
+      />
       <ListSection count={cars.length} title={t("cars.title")}>
         {cars.map((car) => {
           const spent = money.carTotals.get(car.id);
@@ -153,7 +158,9 @@ const GarageContent = ({
       <div className="hidden md:block">
         <SpendingByMonth cars={active} money={money} monthIndex={monthIndex} />
       </div>
-      <BrowseLinks />
+      <div className="max-md:order-2 md:hidden" data-bleed="">
+        <BrowseLinks />
+      </div>
     </PageStack>
   );
 };

@@ -7,6 +7,7 @@ import { ConfirmProvider } from "@/components/app/confirm/confirm-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
+import { OfflineNotice } from "./offline-notice";
 import { ThemeProvider } from "./theme";
 import { UpdatePrompt } from "./update-prompt";
 
@@ -25,6 +26,7 @@ export const App = ({
         </ConfirmProvider>
         <Toaster position="bottom-right" />
         <UpdatePrompt />
+        <OfflineNotice />
       </TooltipProvider>
     </QueryClientProvider>
   </ThemeProvider>

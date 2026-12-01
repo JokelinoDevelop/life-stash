@@ -32,7 +32,13 @@ const CATEGORY_TINTS: Record<ExpenseCategory, Tint> = {
   tolls: "amber",
 };
 
-export const CategoryIcon = ({ category }: { category: ExpenseCategory }) => {
+export const CategoryIcon = ({
+  category,
+  className,
+}: {
+  category: ExpenseCategory;
+  className?: string;
+}) => {
   const Icon = CATEGORY_ICONS[category];
 
   return (
@@ -40,7 +46,8 @@ export const CategoryIcon = ({ category }: { category: ExpenseCategory }) => {
       aria-hidden="true"
       className={cn(
         "bg-muted text-subtle-foreground flex size-8 shrink-0 items-center justify-center rounded-md border max-md:rounded-lg md:size-7",
-        TINT_TILE[CATEGORY_TINTS[category]]
+        TINT_TILE[CATEGORY_TINTS[category]],
+        className
       )}
     >
       <Icon className="size-4 md:size-3.5" />

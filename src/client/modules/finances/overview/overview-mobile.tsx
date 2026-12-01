@@ -1,65 +1,18 @@
 import type { Currency } from "@shared/domain/money";
-import { ArrowDownLeft, ArrowUpRight, FileText } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Money } from "@/components/app/money";
-import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useFormat } from "@/lib/format";
 
-import { useFinanceDialog } from "../dialogs/use-finance-dialog";
 import { NetBars } from "./net-bars";
 import type { OverviewSearch } from "./overview-search";
 import type { FinanceOverview } from "./overview.queries";
 import { usePeriodLabel } from "./period-labels";
 import { usePeriodFigures } from "./use-period-figures";
 
-/**
- * Phone: one-tap Expense / Income / Invoice as small chips under the hero
- * card (they shortcut the tab bar's +, so they stay out of the way).
- */
-const QuickActions = () => {
-  const { t } = useTranslation("finances");
-  const dialog = useFinanceDialog();
-
-  return (
-    <div className="flex gap-2">
-      <Button
-        onClick={() => {
-          void dialog.open({ dialog: "transaction", entryKind: "expense" });
-        }}
-        size="compact"
-        variant="chip"
-      >
-        <ArrowUpRight />
-        {t("overview.quick.expense")}
-      </Button>
-      <Button
-        onClick={() => {
-          void dialog.open({ dialog: "transaction", entryKind: "income" });
-        }}
-        size="compact"
-        variant="chip"
-      >
-        <ArrowDownLeft />
-        {t("overview.quick.income")}
-      </Button>
-      <Button
-        onClick={() => {
-          void dialog.open({ dialog: "invoice" });
-        }}
-        size="compact"
-        variant="chip"
-      >
-        <FileText />
-        {t("overview.quick.invoice")}
-      </Button>
-    </div>
-  );
-};
-
-/** Phone: the net card for the period, then quick actions with bars per month (5.1). */
+/** Phone: the net card for the period with bars per month (5.1). Adding lives in the tab bar's +. */
 export const OverviewMobileTop = ({
   overview,
   search,
@@ -148,7 +101,6 @@ export const OverviewMobileTop = ({
           />
         )}
       </section>
-      <QuickActions />
     </div>
   );
 };

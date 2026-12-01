@@ -6,13 +6,19 @@ import type { FitnessOverview } from "../fitness.queries";
 import { useWeightFormat } from "../weight/use-weight-format";
 
 /** This week's count, the streak, the latest weight and its 30-day change. */
-export const FitnessStats = ({ overview }: { overview: FitnessOverview }) => {
+export const FitnessStats = ({
+  className,
+  overview,
+}: {
+  className?: string;
+  overview: FitnessOverview;
+}) => {
   const { t } = useTranslation("fitness");
   const weight = useWeightFormat();
   const { week } = overview;
 
   return (
-    <StatPanel bleed>
+    <StatPanel bleed className={className}>
       <Stat
         hint={t("overview.thisWeek")}
         label={t("overview.week")}

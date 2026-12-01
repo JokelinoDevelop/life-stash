@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useIsDesktop } from "@/components/app/responsive-dialog";
 import { DialogForm, FormSection } from "@/components/form/dialog-form";
 import { FormDisclosure } from "@/components/form/form-disclosure";
 import { FieldGroup } from "@/components/ui/field";
@@ -17,13 +18,39 @@ import { useVisitForm } from "./use-visit-form";
 
 type VisitFormApi = ReturnType<typeof useVisitForm>;
 
-/** Shop, previous owner and notes: rarely needed, so behind "More details". */
-const MoreFields = ({ form }: { form: VisitFormApi }) => {
+/** Maintenance, repair, … (phones keep it under "More details": it rarely changes). */
+const KindField = ({ form }: { form: VisitFormApi }) => {
+  const { t } = useTranslation("garageVisits");
+
+  return (
+    <form.AppField name="kind">
+      {(field) => (
+        <field.SelectField
+          label={t("form.kind")}
+          options={VISIT_KINDS.map((kind) => ({
+            label: t(`kinds.${kind}`),
+            value: kind,
+          }))}
+        />
+      )}
+    </form.AppField>
+  );
+};
+
+/** Shop, previous owner and notes: rarely needed, so behind "More details" (and the type, on phones). */
+const MoreFields = ({
+  form,
+  withKind,
+}: {
+  form: VisitFormApi;
+  withKind: boolean;
+}) => {
   const { t } = useTranslation("garageVisits");
   const { t: tc } = useTranslation();
 
   return (
     <FieldGroup>
+      {withKind && <KindField form={form} />}
       <form.AppField name="shop">
         {(field) => <field.TextField label={t("form.shop")} optional />}
       </form.AppField>
@@ -136,6 +163,27 @@ export const VisitForm = ({
   const format = useFormat();
   const { unit } = format;
   const form = useVisitForm(defaultValues, onSubmit);
+  const isDesktop = useIsDesktop();
+
+  const odometerField = (
+    <form.AppField name="odometer">
+      {(field) => (
+        <field.TextField
+          inputMode="numeric"
+          label={t("form.odometer")}
+          optional
+          placeholder={
+            lastOdometerKm === null
+              ? undefined
+              : t("form.lastOdometer", {
+                  value: format.number(kmToDisplay(lastOdometerKm, unit)),
+                })
+          }
+          suffix={tc(`units.${unit}`)}
+        />
+      )}
+    </form.AppField>
+  );
 
   // Shop, previous owner and notes are rare; open when editing a visit that has them.
   const [more, setMore] = useState(
@@ -156,48 +204,33 @@ export const VisitForm = ({
       }}
     >
       {notice}
+      {/* Phones: the work first, then when and at what reading side by side. */}
+      {!isDesktop && (
+        <FormSection>
+          <ItemsEditor form={form} />
+        </FormSection>
+      )}
       <FormSection>
         <FieldGroup>
-          <form.AppField name="date">
-            {(field) => <field.PartialDateField label={t("form.date")} />}
-          </form.AppField>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <form.AppField name="odometer">
-              {(field) => (
-                <field.TextField
-                  inputMode="numeric"
-                  label={t("form.odometer")}
-                  optional
-                  placeholder={
-                    lastOdometerKm === null
-                      ? undefined
-                      : t("form.lastOdometer", {
-                          value: format.number(
-                            kmToDisplay(lastOdometerKm, unit)
-                          ),
-                        })
-                  }
-                  suffix={tc(`units.${unit}`)}
-                />
-              )}
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-1 md:gap-4">
+            <form.AppField name="date">
+              {(field) => <field.PartialDateField label={t("form.date")} />}
             </form.AppField>
-            <form.AppField name="kind">
-              {(field) => (
-                <field.SelectField
-                  label={t("form.kind")}
-                  options={VISIT_KINDS.map((kind) => ({
-                    label: t(`kinds.${kind}`),
-                    value: kind,
-                  }))}
-                />
-              )}
-            </form.AppField>
+            {!isDesktop && odometerField}
           </div>
+          {isDesktop && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {odometerField}
+              <KindField form={form} />
+            </div>
+          )}
         </FieldGroup>
       </FormSection>
-      <FormSection>
-        <ItemsEditor form={form} />
-      </FormSection>
+      {isDesktop && (
+        <FormSection>
+          <ItemsEditor form={form} />
+        </FormSection>
+      )}
       <CostSection form={form} showPhotosHint={showPhotosHint} />
       <FormSection>
         <FormDisclosure
@@ -205,7 +238,7 @@ export const VisitForm = ({
           onOpenChange={setMore}
           open={more}
         >
-          <MoreFields form={form} />
+          <MoreFields form={form} withKind={!isDesktop} />
         </FormDisclosure>
       </FormSection>
     </DialogForm>

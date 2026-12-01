@@ -106,6 +106,7 @@ const WeightChart = ({ entries }: { entries: readonly WeightEntry[] }) => {
         <Line
           dataKey="kg"
           dot={points.length <= 31}
+          isAnimationActive={false}
           stroke="var(--color-kg)"
           strokeWidth={2}
           type="monotone"

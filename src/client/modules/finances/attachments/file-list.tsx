@@ -121,7 +121,7 @@ const DropZone = ({
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <label
       className={cn(
-        "text-muted-foreground flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed px-3 text-sm transition-colors",
+        "text-muted-foreground flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-md border px-3 text-sm transition-colors md:border-dashed",
         over && "border-primary bg-accent"
       )}
       onDragLeave={() => {
@@ -138,7 +138,11 @@ const DropZone = ({
       }}
     >
       <Upload aria-hidden="true" className="size-4" />
-      <span>
+      {/* Phones can't drop files: a plain "Attach a PDF" row there. */}
+      <span className="text-primary font-medium md:hidden">
+        {t("invoices.files.attach")}
+      </span>
+      <span className="hidden md:inline">
         {t("invoices.files.drop")}{" "}
         <span className="text-primary font-medium">
           {t("invoices.files.browse")}

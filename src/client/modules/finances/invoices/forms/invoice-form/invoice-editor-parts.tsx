@@ -1,23 +1,25 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Eye, UserRound } from "lucide-react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useFormDialog } from "@/components/app/form-dialog-context";
+import { useIsDesktop } from "@/components/app/responsive-dialog";
 import { FormNotice, FormSection } from "@/components/form/dialog-form";
+import { FormDisclosure } from "@/components/form/form-disclosure";
 import { withForm } from "@/components/form/form-hook";
 import { Button } from "@/components/ui/button";
 
 import {
+  InvoiceContent,
   InvoiceNotesSection,
-  InvoiceRecordedSection,
 } from "./invoice-content-sections";
 import {
   InvoiceClientSection,
   InvoiceDatesSection,
 } from "./invoice-form-sections";
-import { InvoiceLinesEditor } from "./invoice-lines-editor";
-import { INVOICE_FORM_TEMPLATE } from "./mapper";
+import { INVOICE_FORM_TEMPLATE, NO_PERIOD } from "./mapper";
 import type { InvoiceClientOption, InvoiceProjectOption } from "./mapper";
 import type { InvoiceFormValues } from "./schema";
 
@@ -57,6 +59,14 @@ export const InvoiceEditorBody = withForm({
     const { t } = useTranslation("finances");
     const dialog = useFormDialog();
     const navigate = useNavigate();
+    const isDesktop = useIsDesktop();
+
+    // Open when the invoice already uses one of the tucked-away fields.
+    const [moreOpen, setMoreOpen] = useState(
+      () =>
+        form.state.values.purchaseOrder !== "" ||
+        form.state.values.projectId !== NO_PERIOD
+    );
 
     return (
       <>
@@ -86,28 +96,51 @@ export const InvoiceEditorBody = withForm({
             </Link>
           </FormNotice>
         )}
+        {/* Desktop: client, number and dates, then the lines. Phones: the
+            client, then the lines; the rest (all defaulted) under More details. */}
         <InvoiceClientSection
           clients={props.clients}
           form={form}
           nextNumber={props.nextNumber}
           numbered={!props.issued}
+          part={isDesktop ? "all" : "client"}
           previousNumber={props.previousNumber}
           projects={props.projects}
         />
-        <InvoiceDatesSection form={form} termsOf={props.termsOf} />
-        {mode === "itemised" ? (
-          <form.Subscribe selector={(state) => state.values.clientId}>
-            {(clientId) => (
-              <InvoiceLinesEditor
-                defaultVatRateBp={props.defaultVatRateBp}
-                form={form}
-                unitPicks={props.unitsFor(clientId)}
-                vatRegistered={props.vatRegistered}
-              />
-            )}
-          </form.Subscribe>
-        ) : (
-          <InvoiceRecordedSection form={form} />
+        {isDesktop && (
+          <InvoiceDatesSection form={form} termsOf={props.termsOf} />
+        )}
+        <InvoiceContent
+          defaultVatRateBp={props.defaultVatRateBp}
+          form={form}
+          mode={mode}
+          unitsFor={props.unitsFor}
+          vatRegistered={props.vatRegistered}
+        />
+        {!isDesktop && (
+          <FormSection>
+            <FormDisclosure
+              label={t("invoices.editor.moreDetails")}
+              onOpenChange={setMoreOpen}
+              open={moreOpen}
+            >
+              {null}
+            </FormDisclosure>
+          </FormSection>
+        )}
+        {!isDesktop && moreOpen && (
+          <>
+            <InvoiceClientSection
+              clients={props.clients}
+              form={form}
+              nextNumber={props.nextNumber}
+              numbered={!props.issued}
+              part="details"
+              previousNumber={props.previousNumber}
+              projects={props.projects}
+            />
+            <InvoiceDatesSection form={form} termsOf={props.termsOf} />
+          </>
         )}
         <InvoiceNotesSection form={form} />
         {mode === "recorded" && props.files !== null && (

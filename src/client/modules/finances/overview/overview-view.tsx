@@ -106,18 +106,21 @@ export const OverviewView = ({
 
   return (
     <div className="flex flex-col gap-4 md:gap-0">
-      <OverviewFilters
-        onChange={onSearchChange}
-        search={search}
-        years={data.years}
-      />
+      {/* Phones: filters live on Transactions; the overview keeps one job. */}
+      <div className="hidden md:contents">
+        <OverviewFilters
+          onChange={onSearchChange}
+          search={search}
+          years={data.years}
+        />
+      </div>
       <OverviewMobileTop overview={data} search={search} />
+      <FinanceBrowseLinks />
       <div className="hidden md:block" data-bleed="">
         <OverviewKpis overview={data} />
       </div>
       <ToConfirm overview={data} />
       <WaitingList overview={data} />
-      <FinanceBrowseLinks />
       <div className="hidden gap-4 md:mx-5 md:my-4 md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <CashflowPanel overview={data} search={search} />
         <WhereMoneyWent
@@ -126,7 +129,8 @@ export const OverviewView = ({
           search={search}
         />
       </div>
-      <div className="md:mx-5 md:mb-4">
+      {/* Highlights are desktop-only: on phones they repeat the hero. */}
+      <div className="hidden md:mx-5 md:mb-4 md:block">
         <Highlights currency={chartCurrency} overview={data} />
       </div>
       <div className="md:hidden">

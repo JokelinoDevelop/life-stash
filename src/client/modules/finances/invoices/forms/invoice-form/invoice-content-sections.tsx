@@ -5,7 +5,13 @@ import { FormSection } from "@/components/form/dialog-form";
 import { withForm } from "@/components/form/form-hook";
 import { FieldGroup } from "@/components/ui/field";
 
+import { InvoiceLinesEditor } from "./invoice-lines-editor";
 import { INVOICE_FORM_TEMPLATE } from "./mapper";
+import type { InvoiceFormValues } from "./schema";
+
+const itemised = (): InvoiceFormValues["mode"] => "itemised";
+const NO_UNITS: readonly string[] = [];
+const noUnits = (_clientId: string): readonly string[] => NO_UNITS;
 
 /** A recorded invoice (made elsewhere): its total as typed, in its currency. */
 export const InvoiceRecordedSection = withForm({
@@ -102,6 +108,39 @@ export const InvoiceNotesSection = withForm({
           </form.AppField>
         </FieldGroup>
       </FormSection>
+    );
+  },
+});
+
+/** The lines (itemised) or the amount and description (recorded). */
+export const InvoiceContent = withForm({
+  defaultValues: INVOICE_FORM_TEMPLATE,
+  props: {
+    defaultVatRateBp: 0,
+    mode: itemised(),
+    unitsFor: noUnits,
+    vatRegistered: false,
+  },
+  render: function InvoiceContentRender({
+    defaultVatRateBp,
+    form,
+    mode,
+    unitsFor,
+    vatRegistered,
+  }) {
+    return mode === "itemised" ? (
+      <form.Subscribe selector={(state) => state.values.clientId}>
+        {(clientId) => (
+          <InvoiceLinesEditor
+            defaultVatRateBp={defaultVatRateBp}
+            form={form}
+            unitPicks={unitsFor(clientId)}
+            vatRegistered={vatRegistered}
+          />
+        )}
+      </form.Subscribe>
+    ) : (
+      <InvoiceRecordedSection form={form} />
     );
   },
 });

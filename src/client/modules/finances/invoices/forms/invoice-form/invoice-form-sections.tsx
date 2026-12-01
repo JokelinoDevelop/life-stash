@@ -51,12 +51,56 @@ const InvoicePurchaseOrderField = withForm({
   },
 });
 
+/** Which month the work was for ("No period" or one of the months around the issue date). */
+const InvoicePeriodField = withForm({
+  defaultValues: INVOICE_FORM_TEMPLATE,
+  render: function InvoicePeriodFieldRender({ form }) {
+    const { t } = useTranslation("finances");
+    const month = useMonthLabel();
+
+    return (
+      <form.Subscribe selector={(state) => state.values.issueDate}>
+        {(issueDate) => (
+          <form.AppField name="period">
+            {(field) => (
+              <field.SelectField
+                label={t("invoices.form.period")}
+                options={[
+                  {
+                    label: t("invoices.form.noPeriod"),
+                    value: NO_PERIOD,
+                  },
+                  ...periodOptions(issueDate, field.state.value).map(
+                    (value) => ({
+                      label: month(value),
+                      value,
+                    })
+                  ),
+                ]}
+              />
+            )}
+          </form.AppField>
+        )}
+      </form.Subscribe>
+    );
+  },
+});
+
+type ClientSectionPart = "all" | "client" | "details";
+
+const allParts = (): ClientSectionPart => "all";
+
+/**
+ * Client, number, work period, purchase order and project. `part` splits it
+ * for phones: the client first, the rest under "More details" (all defaulted).
+ */
 export const InvoiceClientSection = withForm({
   defaultValues: INVOICE_FORM_TEMPLATE,
   props: {
     clients: NO_CLIENTS,
     nextNumber: noNumber(),
     numbered: true,
+    part: allParts(),
     previousNumber: noNumber(),
     projects: NO_PROJECTS,
   },
@@ -65,120 +109,104 @@ export const InvoiceClientSection = withForm({
     form,
     nextNumber,
     numbered,
+    part,
     previousNumber,
     projects,
   }) {
     const { t } = useTranslation("finances");
-    const month = useMonthLabel();
 
     return (
       <FormSection>
         <FieldGroup>
-          <form.AppField
-            listeners={{
-              onChange: ({ value }) => {
-                const client = clients.find((row) => row.id === value);
+          {part !== "details" && (
+            <form.AppField
+              listeners={{
+                onChange: ({ value }) => {
+                  const client = clients.find((row) => row.id === value);
 
-                const project = form.getFieldValue("projectId");
+                  const project = form.getFieldValue("projectId");
 
-                if (
-                  !projects.some(
-                    (row) => row.id === project && row.clientId === value
-                  )
-                ) {
-                  form.setFieldValue("projectId", NO_PERIOD);
-                }
-
-                if (client !== undefined) {
-                  form.setFieldValue("currency", client.currency);
-                  form.setFieldValue(
-                    "dueDate",
-                    defaultDueDate(
-                      form.getFieldValue("issueDate"),
-                      client.paymentTermsDays
+                  if (
+                    !projects.some(
+                      (row) => row.id === project && row.clientId === value
                     )
-                  );
-                }
-              },
-            }}
-            name="clientId"
-          >
-            {(field) => {
-              const client = clients.find(
-                (row) => row.id === field.state.value
-              );
-
-              return (
-                <field.SelectField
-                  description={
-                    client === undefined
-                      ? undefined
-                      : [
-                          t("invoices.form.clientHint", {
-                            currency: client.currency,
-                            days: client.paymentTermsDays,
-                          }),
-                          t(
-                            `invoices.editor.writtenIn.${client.invoiceLanguage}`
-                          ),
-                        ].join(" · ")
+                  ) {
+                    form.setFieldValue("projectId", NO_PERIOD);
                   }
-                  label={t("invoices.form.client")}
-                  options={clients.map((row) => ({
-                    label: row.name,
-                    value: row.id,
-                  }))}
-                  placeholder={t("invoices.form.pickClient")}
-                />
-              );
-            }}
-          </form.AppField>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {/* An issued invoice keeps the number it was sent with. */}
-            {numbered && (
-              <form.AppField name="number">
-                {(field) => (
-                  <field.TextField
+
+                  if (client !== undefined) {
+                    form.setFieldValue("currency", client.currency);
+                    form.setFieldValue(
+                      "dueDate",
+                      defaultDueDate(
+                        form.getFieldValue("issueDate"),
+                        client.paymentTermsDays
+                      )
+                    );
+                  }
+                },
+              }}
+              name="clientId"
+            >
+              {(field) => {
+                const client = clients.find(
+                  (row) => row.id === field.state.value
+                );
+
+                return (
+                  <field.SelectField
                     description={
-                      previousNumber === null
-                        ? t("invoices.form.numberHintFirst")
-                        : t("invoices.form.numberHint", {
-                            number: previousNumber,
-                          })
+                      client === undefined
+                        ? undefined
+                        : [
+                            t("invoices.form.clientHint", {
+                              currency: client.currency,
+                              days: client.paymentTermsDays,
+                            }),
+                            t(
+                              `invoices.editor.writtenIn.${client.invoiceLanguage}`
+                            ),
+                          ].join(" · ")
                     }
-                    label={t("invoices.form.number")}
-                    optional
-                    placeholder={nextNumber ?? undefined}
+                    label={t("invoices.form.client")}
+                    options={clients.map((row) => ({
+                      label: row.name,
+                      value: row.id,
+                    }))}
+                    placeholder={t("invoices.form.pickClient")}
                   />
-                )}
-              </form.AppField>
-            )}
-            <form.Subscribe selector={(state) => state.values.issueDate}>
-              {(issueDate) => (
-                <form.AppField name="period">
+                );
+              }}
+            </form.AppField>
+          )}
+          {part !== "client" && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {/* An issued invoice keeps the number it was sent with. */}
+              {numbered && (
+                <form.AppField name="number">
                   {(field) => (
-                    <field.SelectField
-                      label={t("invoices.form.period")}
-                      options={[
-                        {
-                          label: t("invoices.form.noPeriod"),
-                          value: NO_PERIOD,
-                        },
-                        ...periodOptions(issueDate, field.state.value).map(
-                          (value) => ({
-                            label: month(value),
-                            value,
-                          })
-                        ),
-                      ]}
+                    <field.TextField
+                      description={
+                        previousNumber === null
+                          ? t("invoices.form.numberHintFirst")
+                          : t("invoices.form.numberHint", {
+                              number: previousNumber,
+                            })
+                      }
+                      label={t("invoices.form.number")}
+                      optional
+                      placeholder={nextNumber ?? undefined}
                     />
                   )}
                 </form.AppField>
               )}
-            </form.Subscribe>
-          </div>
-          <InvoicePurchaseOrderField form={form} />
-          <InvoiceProjectField form={form} projects={projects} />
+              <InvoicePeriodField form={form} />
+            </div>
+          )}
+          {part !== "client" && <InvoicePurchaseOrderField form={form} />}
+          {part !== "client" && (
+            <InvoiceProjectField form={form} projects={projects} />
+          )}
         </FieldGroup>
       </FormSection>
     );

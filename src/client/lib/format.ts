@@ -27,13 +27,17 @@ const integerFormat = (locale: string): Intl.NumberFormat => {
   return created;
 };
 
-/** How money is shown: whole denars, up to two decimals for other currencies. */
+/**
+ * How money is shown: whole denars; other currencies with no decimals when the
+ * amount is whole (€56,800) and otherwise always two (€61,383.50, never €61,383.5).
+ */
 export const moneyFormatOptions = (currency: Currency) =>
   ({
     currency,
     maximumFractionDigits: currency === "MKD" ? 0 : 2,
-    minimumFractionDigits: 0,
+    minimumFractionDigits: currency === "MKD" ? 0 : 2,
     style: "currency",
+    trailingZeroDisplay: "stripIfInteger",
   }) as const satisfies Intl.NumberFormatOptions;
 
 const moneyFormat = (locale: string, currency: Currency): Intl.NumberFormat => {

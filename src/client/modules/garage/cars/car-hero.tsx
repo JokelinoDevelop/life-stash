@@ -149,10 +149,6 @@ export const CarHero = ({
     .filter((part) => part !== null)
     .join(" ");
 
-  const subtitle = [model, car.plate]
-    .filter((part) => part !== null && part !== "")
-    .join(" · ");
-
   const initials = car.name
     .split(/\s+/u)
     .filter((word) => word !== "")
@@ -186,12 +182,18 @@ export const CarHero = ({
         </div>
       )}
       <div className="car-hero-text absolute inset-x-4 bottom-4">
-        <p className="truncate text-2xl font-semibold tracking-tight">
-          {car.name}
-        </p>
-        {subtitle !== "" && (
-          <p className="truncate text-sm tabular-nums opacity-85">{subtitle}</p>
-        )}
+        {/* The plate is the fact people check, so it never truncates; the model line does. */}
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="truncate text-2xl font-semibold tracking-tight">
+            {car.name}
+          </p>
+          {car.plate !== null && car.plate !== "" && (
+            <span className="shrink-0 rounded-md bg-white/20 px-1.5 py-0.5 text-xs font-medium tracking-wide whitespace-nowrap tabular-nums backdrop-blur-sm">
+              {car.plate}
+            </span>
+          )}
+        </div>
+        {model !== "" && <p className="truncate text-sm opacity-85">{model}</p>}
       </div>
     </section>
   );

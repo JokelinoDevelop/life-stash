@@ -114,6 +114,21 @@
     "inDistance": "за {{distance}}",
     "overDistance": "{{distance}} преку"
   },
+  "quickAdd": {
+    "money": "Пари",
+    "car": "Автомобил",
+    "fitness": "Фитнес",
+    "expense": "Трошок",
+    "income": "Приход",
+    "invoice": "Фактура",
+    "carExpense": "Гориво и трошоци",
+    "service": "Сервис",
+    "session": "Тренинг",
+    "weight": "Тежина"
+  },
+  "offline": {
+    "notice": "Немате интернет · се прикажува веќе вчитаното"
+  },
   "update": {
     "available": "Достапна е нова верзија на LifeStash.",
     "reload": "Освежи"

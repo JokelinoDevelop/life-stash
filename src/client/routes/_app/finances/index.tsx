@@ -101,15 +101,6 @@ const FinancesPage = () => {
               {t("transactions.log")}
               <Kbd>{FINANCE_SHORTCUTS.logTransaction.toUpperCase()}</Kbd>
             </Button>
-            <Button
-              aria-label={t("transactions.log")}
-              className="md:hidden"
-              onClick={logTransaction}
-              size="icon-compact"
-              variant="ghost"
-            >
-              <Plus />
-            </Button>
           </>
         }
         description={status}

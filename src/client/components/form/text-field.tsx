@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 
+import { useIsDesktop } from "@/components/app/responsive-dialog";
 import {
   Field,
   FieldContent,
@@ -42,9 +43,12 @@ export const TextField = ({
   optional,
   suffix,
   layout = "stacked",
+  autoFocus = false,
   ...input
 }: TextFieldProps) => {
   const field = useFieldContext<string>();
+  // Phones: focusing on open would raise the keyboard over the sheet.
+  const isDesktop = useIsDesktop();
   const invalid = field.state.meta.isTouched && !field.state.meta.isValid;
 
   const inputProps = {
@@ -57,6 +61,7 @@ export const TextField = ({
     },
     value: field.state.value,
     ...input,
+    autoFocus: autoFocus && isDesktop,
   };
 
   const row = layout === "row";

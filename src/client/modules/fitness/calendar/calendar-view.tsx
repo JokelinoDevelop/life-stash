@@ -52,7 +52,7 @@ const useDayTitle = (day: string, today: string) => {
   };
 };
 
-/** Fitness home: week summary, the month calendar, and the chosen day's sessions. */
+/** Fitness home: week summary, the month calendar, and the chosen day's sessions (first on phones). */
 export const CalendarView = ({
   day,
   month,
@@ -93,7 +93,9 @@ export const CalendarView = ({
 
   return (
     <PageStack>
-      <FitnessStats overview={overview.data} />
+      {/* Phones open on the chosen day (today): its sessions and quick picks
+          first, then the calendar, then the week's figures. */}
+      <FitnessStats className="max-md:order-last" overview={overview.data} />
       {/* Desktop: the calendar fills the width, the chosen day sits beside it. */}
       <div
         className="flex flex-col gap-6 md:gap-0 xl:grid xl:grid-cols-[minmax(0,1fr)_18rem]"
@@ -112,7 +114,7 @@ export const CalendarView = ({
           />
         </section>
         {/* xl: the calendar sets the height; the day column scrolls on its own if it holds more. */}
-        <div className="xl:border-divider xl:relative xl:border-l">
+        <div className="xl:border-divider max-md:order-first xl:relative xl:border-l">
           <div className="xl:absolute xl:inset-0 xl:overflow-y-auto">
             <ListSection
               action={

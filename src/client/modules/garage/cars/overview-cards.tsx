@@ -11,6 +11,7 @@ import { STATUS_TEXT_TONE } from "@/components/app/status-tone";
 import { useFormat } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+import { EntryDialogLink } from "../entry-dialogs/entry-dialog-link";
 import { CompleteReminderButton } from "../reminders/complete-reminder-button";
 import type { ActiveReminder } from "../reminders/reminders.queries";
 import type { VisitListItem } from "../visits/visits.queries";
@@ -98,11 +99,13 @@ export const CarReminders = ({
   return (
     <ListSection
       action={
-        <ViewAll
-          carId={carId}
-          mobileLabel={t("overview.all")}
-          tab="reminders"
-        />
+        reminders.length === 0 ? undefined : (
+          <ViewAll
+            carId={carId}
+            mobileLabel={t("overview.all")}
+            tab="reminders"
+          />
+        )
       }
       count={reminders.length}
       title={
@@ -113,8 +116,16 @@ export const CarReminders = ({
       }
     >
       {shown.length === 0 ? (
-        <ListRow className="text-muted-foreground">
-          {t("overview.nothingDue")}
+        <ListRow className="text-muted-foreground justify-between gap-3">
+          <span className="min-w-0">{t("overview.nothingDue")}</span>
+          {!readOnly && (
+            <EntryDialogLink
+              className="text-primary shrink-0 text-sm font-medium"
+              entry={{ car: carId, dialog: "reminder" }}
+            >
+              {tc("actions.add")}
+            </EntryDialogLink>
+          )}
         </ListRow>
       ) : (
         shown.map((reminder) => {
@@ -186,7 +197,13 @@ export const CarHistory = ({
   return (
     <ListSection
       action={
-        <ViewAll carId={carId} mobileLabel={t("overview.all")} tab="timeline" />
+        visits.length === 0 ? undefined : (
+          <ViewAll
+            carId={carId}
+            mobileLabel={t("overview.all")}
+            tab="timeline"
+          />
+        )
       }
       count={visits.length}
       title={

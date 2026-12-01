@@ -16,6 +16,8 @@
     "currency": "Валута",
     "odometer": "Километража",
     "quantity": "Литри",
+    "odometerShort": "Км",
+    "litres": "Литри",
     "notes": "Белешки"
   },
   "categories": {
@@ -26,5 +28,7 @@
     "parking": "Паркинг",
     "other": "Друго"
   },
+  "perLitre": "{{price}} / л",
+  "notePlaceholder": "Додај белешка…",
   "litres": "{{value}} л"
 }

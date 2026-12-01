@@ -1,5 +1,6 @@
 import type * as React from "react";
 
+import { FitText } from "@/components/app/fit-text";
 import { cn } from "@/lib/utils";
 
 /** Figures side by side in one hairline panel (2 columns on phones, 4 on desktop). */
@@ -36,14 +37,17 @@ export const Stat = ({
   value: React.ReactNode;
 }) => (
   <div className="bg-card flex min-w-0 flex-col gap-0.5 px-4 py-3">
-    <span className="text-muted-foreground truncate text-xs font-medium md:text-sm">
+    {/* Labels may wrap to two lines (long Macedonian labels); the figure shrinks to fit, never clips. */}
+    <span className="text-muted-foreground line-clamp-2 text-xs font-medium md:line-clamp-1 md:text-sm">
       {label}
     </span>
-    <span className="truncate text-lg font-semibold tracking-tight tabular-nums">
+    <FitText className="text-lg font-semibold tracking-tight tabular-nums">
       {value}
-    </span>
+    </FitText>
     {hint !== undefined && (
-      <span className="text-muted-foreground truncate text-xs">{hint}</span>
+      <span className="text-muted-foreground line-clamp-2 text-xs md:truncate">
+        {hint}
+      </span>
     )}
   </div>
 );

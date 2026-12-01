@@ -202,10 +202,18 @@ const TodayLists = ({
     !groups.has("overdue") &&
     !groups.has("next30");
 
+  // Today is for what still needs you: once today's trainings are all done or
+  // skipped they move to the end instead of leading the page.
+  const trainingsSettled =
+    fitness?.todaySessions.every((entry) => entry.status !== "planned") ?? true;
+
+  const trainingSection =
+    fitness === undefined ? null : <FitnessToday overview={fitness} />;
+
   return (
     <PageStack>
       {onlyLater && <AllClear compact />}
-      {fitness !== undefined && <FitnessToday overview={fitness} />}
+      {!trainingsSettled && trainingSection}
       <ToConfirm overview={finances} />
       {REMINDER_HORIZONS.map((horizon) => {
         const items = groups.get(horizon) ?? [];
@@ -220,6 +228,7 @@ const TodayLists = ({
           />
         );
       })}
+      {trainingsSettled && trainingSection}
     </PageStack>
   );
 };

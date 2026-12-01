@@ -48,8 +48,16 @@ export const TransactionForm = ({
   const form = useAppForm({
     defaultValues,
     onSubmit: async ({ value }) => {
+      // "For" is optional: a quick "MKD 450 · Eating out" is saved as "Eating out".
+      const category = categories.find((item) => item.id === value.categoryId);
+
+      const description =
+        value.description.trim() === ""
+          ? (category?.name ?? "")
+          : value.description;
+
       try {
-        await onSubmit(value);
+        await onSubmit({ ...value, description });
       } catch (error) {
         const field =
           error instanceof Error

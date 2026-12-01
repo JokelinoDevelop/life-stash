@@ -93,7 +93,12 @@ const TransactionsPage = () => {
           </>
         }
         back={<BackLink label={t("title")} to="/finances" />}
-        description={<MonthStatus currentYear={currentYear} search={search} />}
+        description={
+          // Phones: the first month band right below says the same.
+          <span className="hidden md:inline">
+            <MonthStatus currentYear={currentYear} search={search} />
+          </span>
+        }
         title={t("transactions.title")}
       />
       <TransactionsView

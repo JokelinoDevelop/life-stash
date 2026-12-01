@@ -50,7 +50,7 @@
     "amount": "Amount",
     "currency": "Currency",
     "description": "Description",
-    "descriptionPlaceholder": "What was it for?",
+    "descriptionPlaceholder": "Optional",
     "note": "Note",
     "notePlaceholder": "Add a note…",
     "category": "Category",
@@ -183,11 +183,6 @@
     "browseTransactions": "Everything you earned and spent",
     "browseInvoices": "Sent, unpaid and paid",
     "browseClients": "Who you work for and what they owe",
-    "quick": {
-      "expense": "Expense",
-      "income": "Income",
-      "invoice": "Invoice"
-    },
     "noSpending": "No spending in this period.",
     "chartLabel": "Money in and out per month. Tap or drag across the bars to read a month.",
     "empty": {
@@ -354,6 +349,7 @@
       "title": "Files",
       "hint": "PDF, JPG or PNG · up to 10 MB",
       "drop": "Drop the invoice PDF here or",
+      "attach": "Attach a PDF",
       "browse": "browse",
       "remove": "Remove {{name}}",
       "add": "Add file",
@@ -401,6 +397,7 @@
     "deleteDraftDescription": "A draft of {{amount}}. It has no number yet, so nothing is skipped. You can undo this for a few seconds.",
     "deleteDraftConfirm": "Delete draft",
     "editor": {
+      "moreDetails": "Number, dates and purchase order",
       "recordInstead": "Record an invoice made elsewhere",
       "writeInstead": "Write the invoice here instead",
       "recordedHint": "For an invoice you made in another tool: type its total and attach its PDF.",

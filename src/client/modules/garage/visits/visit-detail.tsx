@@ -26,7 +26,23 @@ export const VisitActions = ({ visit }: { visit: Visit }) => {
 
   return (
     <div className="flex gap-2">
+      {/* Phones: a bare icon in the top row, like every other header action. */}
       <Button
+        aria-label={tc("actions.edit")}
+        className="md:hidden"
+        size="icon-compact"
+        variant="ghost"
+        render={
+          <EntryDialogLink
+            entry={{ car: visit.carId, dialog: "service", id: visit.id }}
+          />
+        }
+        nativeButton={false}
+      >
+        <Pencil />
+      </Button>
+      <Button
+        className="hidden md:inline-flex"
         variant="outline"
         render={
           <EntryDialogLink
@@ -61,8 +77,8 @@ export const VisitActions = ({ visit }: { visit: Visit }) => {
         trigger={
           <Button
             aria-label={tc("actions.delete")}
-            size="icon"
-            variant="outline"
+            size="icon-compact"
+            variant="ghost"
           >
             <Trash2 />
           </Button>

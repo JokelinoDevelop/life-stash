@@ -3,16 +3,26 @@ import type { ExpenseCategory } from "@shared/domain/garage-kinds";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
+import { useIsDesktop } from "@/components/app/responsive-dialog";
 import { AmountInput } from "@/components/form/amount-input";
 import { DatePicker } from "@/components/form/date-picker";
 import { DialogForm, FormSection } from "@/components/form/dialog-form";
-import { useAppForm } from "@/components/form/form-hook";
+import { useAppForm, withForm } from "@/components/form/form-hook";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { useFormat } from "@/lib/format";
 
+import { ExpensePhoneBody } from "./expense-phone-body";
+import { expenseFormDefaults } from "./mapper";
 import { expenseFormSchema } from "./schema";
 import type { ExpenseFormValues } from "./schema";
+
+/** Shape-only defaults for `withForm`. */
+const TEMPLATE = expenseFormDefaults({
+  category: "fuel",
+  currency: "EUR",
+  today: "2000-01-01",
+});
 
 const CategoryChips = ({
   onChange,
@@ -44,6 +54,103 @@ const CategoryChips = ({
   );
 };
 
+/** Desktop: amount, category chips and date chip, then the car details as fields. */
+const DesktopFields = withForm({
+  defaultValues: TEMPLATE,
+  render: function DesktopFieldsRender({ form }) {
+    const { t } = useTranslation("garageExpenses");
+    const { t: tc } = useTranslation();
+    const { unit } = useFormat();
+
+    return (
+      <>
+        <FormSection>
+          <form.Subscribe selector={(state) => state.values.currency}>
+            {(currency) => (
+              <form.Field name="amount">
+                {(field) => (
+                  <AmountInput
+                    amount={field.state.value}
+                    currency={currency}
+                    errors={field.state.meta.errors}
+                    income={false}
+                    invalid={
+                      field.state.meta.isTouched && !field.state.meta.isValid
+                    }
+                    onAmountBlur={field.handleBlur}
+                    onAmountChange={field.handleChange}
+                    onCurrencyChange={(value) => {
+                      form.setFieldValue("currency", value);
+                    }}
+                  />
+                )}
+              </form.Field>
+            )}
+          </form.Subscribe>
+          <form.Field name="category">
+            {(field) => (
+              <CategoryChips
+                onChange={field.handleChange}
+                value={field.state.value}
+              />
+            )}
+          </form.Field>
+          <div className="mt-3 flex items-center gap-1.5">
+            <form.Field name="date">
+              {(field) => (
+                <DatePicker
+                  aria-label={t("fields.date")}
+                  onBlur={field.handleBlur}
+                  onChange={field.handleChange}
+                  value={field.state.value}
+                  variant="chip"
+                />
+              )}
+            </form.Field>
+          </div>
+        </FormSection>
+        <FormSection>
+          <FieldGroup>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <form.AppField name="odometer">
+                {(field) => (
+                  <field.TextField
+                    inputMode="numeric"
+                    label={t("fields.odometer")}
+                    optional
+                    suffix={tc(`units.${unit}`)}
+                  />
+                )}
+              </form.AppField>
+              <form.Subscribe selector={(state) => state.values.category}>
+                {(category) =>
+                  category === "fuel" && (
+                    <form.AppField name="quantity">
+                      {(field) => (
+                        <field.TextField
+                          inputMode="decimal"
+                          label={t("fields.quantity")}
+                          optional
+                          suffix="L"
+                        />
+                      )}
+                    </form.AppField>
+                  )
+                }
+              </form.Subscribe>
+            </div>
+            <form.AppField name="notes">
+              {(field) => (
+                <field.TextareaField label={t("fields.notes")} optional />
+              )}
+            </form.AppField>
+          </FieldGroup>
+        </FormSection>
+      </>
+    );
+  },
+});
+
 /** Amount first, then what it was for and when (same order as Finances › Add transaction), then car details. */
 export const ExpenseForm = ({
   defaultValues,
@@ -60,9 +167,7 @@ export const ExpenseForm = ({
   onCancel: () => void;
   onSubmit: (values: ExpenseFormValues) => Promise<void>;
 }) => {
-  const { t } = useTranslation("garageExpenses");
-  const { t: tc } = useTranslation();
-  const { unit } = useFormat();
+  const isDesktop = useIsDesktop();
 
   const form = useAppForm({
     defaultValues,
@@ -84,88 +189,11 @@ export const ExpenseForm = ({
       }}
     >
       {notice}
-      <FormSection>
-        <form.Subscribe selector={(state) => state.values.currency}>
-          {(currency) => (
-            <form.Field name="amount">
-              {(field) => (
-                <AmountInput
-                  amount={field.state.value}
-                  currency={currency}
-                  errors={field.state.meta.errors}
-                  income={false}
-                  invalid={
-                    field.state.meta.isTouched && !field.state.meta.isValid
-                  }
-                  onAmountBlur={field.handleBlur}
-                  onAmountChange={field.handleChange}
-                  onCurrencyChange={(value) => {
-                    form.setFieldValue("currency", value);
-                  }}
-                />
-              )}
-            </form.Field>
-          )}
-        </form.Subscribe>
-        <form.Field name="category">
-          {(field) => (
-            <CategoryChips
-              onChange={field.handleChange}
-              value={field.state.value}
-            />
-          )}
-        </form.Field>
-        <div className="mt-3 flex items-center gap-1.5">
-          <form.Field name="date">
-            {(field) => (
-              <DatePicker
-                aria-label={t("fields.date")}
-                onBlur={field.handleBlur}
-                onChange={field.handleChange}
-                value={field.state.value}
-                variant="chip"
-              />
-            )}
-          </form.Field>
-        </div>
-      </FormSection>
-      <FormSection>
-        <FieldGroup>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <form.AppField name="odometer">
-              {(field) => (
-                <field.TextField
-                  inputMode="numeric"
-                  label={t("fields.odometer")}
-                  optional
-                  suffix={tc(`units.${unit}`)}
-                />
-              )}
-            </form.AppField>
-            <form.Subscribe selector={(state) => state.values.category}>
-              {(category) =>
-                category === "fuel" && (
-                  <form.AppField name="quantity">
-                    {(field) => (
-                      <field.TextField
-                        inputMode="decimal"
-                        label={t("fields.quantity")}
-                        optional
-                        suffix="L"
-                      />
-                    )}
-                  </form.AppField>
-                )
-              }
-            </form.Subscribe>
-          </div>
-          <form.AppField name="notes">
-            {(field) => (
-              <field.TextareaField label={t("fields.notes")} optional />
-            )}
-          </form.AppField>
-        </FieldGroup>
-      </FormSection>
+      {isDesktop ? (
+        <DesktopFields form={form} />
+      ) : (
+        <ExpensePhoneBody form={form} />
+      )}
     </DialogForm>
   );
 };

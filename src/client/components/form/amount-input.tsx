@@ -101,6 +101,8 @@ export const AmountInput = ({
         <input
           aria-invalid={invalid}
           autoComplete="off"
+          // Money sheets open on the amount on phones (form-dialog.tsx).
+          data-phone-autofocus=""
           className={cn(
             "placeholder:text-muted-foreground/50 min-w-0 border-0 bg-transparent p-0 font-semibold tracking-tight tabular-nums outline-none",
             centered

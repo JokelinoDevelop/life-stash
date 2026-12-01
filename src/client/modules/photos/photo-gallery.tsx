@@ -64,7 +64,7 @@ const UploadButton = ({
       {zone ? (
         <button
           className={cn(
-            "text-muted-foreground hover:bg-muted/50 focus-visible:ring-ring/50 flex w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-4 py-6 text-center text-sm transition-colors outline-none focus-visible:ring-3 disabled:opacity-60",
+            "text-muted-foreground hover:bg-muted/50 focus-visible:ring-ring/50 flex w-full flex-col items-center justify-center gap-1.5 rounded-lg border px-4 py-6 text-center text-sm transition-colors outline-none focus-visible:ring-3 disabled:opacity-60 md:border-dashed",
             dragging && "border-primary bg-muted/50"
           )}
           disabled={upload.isPending}
