@@ -61,17 +61,24 @@ const Details = ({ data, format, labels }: SectionProps) => (
   </View>
 );
 
-/** Your name, address, IDs and contact details. */
+/** The payment block (with your address) is shown at the bottom. */
+const showsPayment = (data: InvoicePdfData): boolean =>
+  data.showPayment &&
+  (present(data.issuer?.iban) || present(data.issuer?.bankName));
+
+/** Your name, IDs and contact details; the address only when the payment block doesn't carry it. */
 const IssuerDetails = ({
   issuer,
   labels,
+  showAddress,
 }: {
   issuer: Issuer;
   labels: InvoicePdfLabels;
+  showAddress: boolean;
 }) => (
   <>
     <Text>{issuer.name}</Text>
-    {present(issuer.address) && <Text>{issuer.address}</Text>}
+    {showAddress && present(issuer.address) && <Text>{issuer.address}</Text>}
     {present(issuer.taxId) && (
       <Text style={styles.partyMeta}>
         {labels.taxId} {issuer.taxId}
@@ -110,7 +117,13 @@ const Parties = ({ data, format, labels }: SectionProps) => {
         )}
       </Cell>
       <Cell label={labels.from}>
-        {issuer !== null && <IssuerDetails issuer={issuer} labels={labels} />}
+        {issuer !== null && (
+          <IssuerDetails
+            issuer={issuer}
+            labels={labels}
+            showAddress={!showsPayment(data)}
+          />
+        )}
       </Cell>
       <Cell label={labels.purchaseOrder}>
         {present(data.purchaseOrder) && <Text>{data.purchaseOrder}</Text>}
@@ -263,8 +276,7 @@ const PaymentAndNote = ({ data, labels }: Omit<SectionProps, "format">) => {
     { label: labels.swift, value: issuer?.swift },
   ]);
 
-  const hasBank =
-    data.showPayment && (present(issuer?.iban) || present(issuer?.bankName));
+  const hasBank = showsPayment(data);
 
   return (
     <>
