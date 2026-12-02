@@ -9,16 +9,24 @@ import { PageStack } from "@/components/app/page-header";
 import { BodySkeleton } from "@/components/app/page-skeleton";
 import { ErrorState } from "@/components/app/states";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 import { FitnessDialogLink } from "../dialogs/fitness-dialog-link";
 import { useFitnessDialog } from "../dialogs/use-fitness-dialog";
 import { calendarQuery, fitnessOverviewQuery } from "../fitness.queries";
 import { FitnessStats } from "../overview/fitness-stats";
 import { SessionRow } from "../sessions/session-row";
-import { calendarRange, localOfIso } from "./calendar-dates";
+import { calendarRange, calendarWeeks, localOfIso } from "./calendar-dates";
 import { ComingUp } from "./coming-up";
 import { FitnessCalendar } from "./fitness-calendar";
 import { QuickAdd } from "./quick-add";
+
+/** Week rows in the month grid → the CSS variable that splits the height between them. */
+const WEEKS = {
+  4: "[--weeks:4]",
+  5: "[--weeks:5]",
+  6: "[--weeks:6]",
+} as const;
 
 const useDayTitle = (day: string, today: string) => {
   const { t, i18n } = useTranslation("fitness");
@@ -101,7 +109,13 @@ export const CalendarView = ({
         className="flex flex-col gap-6 md:gap-0 xl:grid xl:grid-cols-[minmax(0,1fr)_18rem]"
         data-bleed=""
       >
-        <section className="surface bg-card md:border-divider rounded-lg border p-2 md:rounded-none md:border-0 md:border-b md:px-5 md:pt-3 md:pb-5 md:[--month-cell-h:clamp(4rem,calc((100dvh-24rem)/6),7rem)] xl:border-b-0">
+        {/* Desktop: the week rows share the height left under the header and stats. */}
+        <section
+          className={cn(
+            "surface bg-card md:border-divider rounded-lg border p-2 md:rounded-none md:border-0 md:border-b md:px-5 md:pt-3 md:pb-5 md:[--month-cell-h:max(4rem,calc((100dvh-19.5rem)/var(--weeks)))] xl:border-b-0",
+            WEEKS[calendarWeeks(month)]
+          )}
+        >
           <FitnessCalendar
             entries={entries}
             month={month}

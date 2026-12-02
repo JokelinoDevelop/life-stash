@@ -23,3 +23,18 @@ export const calendarRange = (month: string) => {
 
   return { from, to: addDays(from, GRID_DAYS - 1) };
 };
+
+/** How many week rows the month grid shows (5 or 6; 4 for a February starting on a Monday). */
+export const calendarWeeks = (month: string): 4 | 5 | 6 => {
+  const first = localOfIso(`${month}-01`);
+  const leading = (first.getDay() + 6) % 7;
+  const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+
+  const weeks = Math.ceil((leading + days) / 7);
+
+  if (weeks <= 4) {
+    return 4;
+  }
+
+  return weeks === 5 ? 5 : 6;
+};
