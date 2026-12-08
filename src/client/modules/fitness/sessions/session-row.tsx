@@ -44,7 +44,7 @@ export const SessionRow = ({
         <span className="flex min-w-0 flex-1 flex-col py-1.5">
           <span
             className={cn(
-              "truncate font-medium",
+              "line-clamp-2 font-medium break-words",
               entry.status === "skipped" && "line-through"
             )}
           >

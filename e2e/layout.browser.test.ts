@@ -88,6 +88,59 @@ for (const path of PAGES) {
   });
 }
 
+test("Fitness keeps all seven calendar columns visible with a long workout name", async ({
+  page,
+}) => {
+  const day = "2026-12-08";
+
+  const workout =
+    "Upper Body Strength and Conditioning With Extra Time for Mobility";
+
+  const calendar = {
+    entries: [
+      {
+        date: day,
+        durationMinutes: null,
+        id: null,
+        key: "long-workout",
+        name: workout,
+        note: null,
+        originalDate: day,
+        scheduleId: null,
+        status: "planned",
+        trainingId: null,
+      },
+    ],
+    today: day,
+  };
+
+  await page.route("**/api/fitness/sessions/calendar?*", async (route) => {
+    await route.fulfill({ json: calendar });
+  });
+
+  const month = page.locator('[data-variant="month"]');
+
+  const verify = async (width: number) => {
+    await page.setViewportSize({ height: 900, width });
+    await open(page, `/fitness?day=${day}`);
+    await expect(
+      page.getByRole("link", { name: new RegExp(workout, "u") })
+    ).toBeVisible();
+    await expect(
+      month.getByRole("columnheader", { includeHidden: true })
+    ).toHaveCount(7);
+    expect(await overflowing(page)).toEqual([]);
+    expect(
+      await month.evaluate((element) => element.scrollWidth)
+    ).toBeLessThanOrEqual(
+      await month.evaluate((element) => element.clientWidth)
+    );
+  };
+
+  await verify(820);
+  await verify(1280);
+});
+
 for (const tab of CAR_TABS) {
   test(`car ${tab} tab fits`, async ({ page }) => {
     await open(page, "/garage");

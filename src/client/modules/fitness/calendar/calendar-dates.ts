@@ -1,5 +1,10 @@
 import { addDays, parseIsoDate } from "@shared/domain/dates";
 import { startOfIsoWeek } from "@shared/domain/fitness/schedule";
+import { format } from "date-fns";
+import { enGB, mk } from "date-fns/locale";
+
+export const calendarLocale = (language: string) =>
+  language === "mk" ? mk : enGB;
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -13,6 +18,15 @@ export const localOfIso = (iso: string): Date => {
 
   return new Date(year, month - 1, day);
 };
+
+export const calendarDayLabel = (
+  iso: string,
+  language: string,
+  withWeekday = true
+): string =>
+  format(localOfIso(iso), withWeekday ? "EEE d MMM" : "d MMM", {
+    locale: calendarLocale(language),
+  });
 
 /** The month grid always shows six weeks from the Monday on or before the 1st. */
 const GRID_DAYS = 42;

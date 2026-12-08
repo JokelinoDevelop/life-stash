@@ -28,8 +28,12 @@ export const CalendarDayMenu = ({ day }: { day: string }) => {
       >
         <Ellipsis />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-max">
+      <DropdownMenuContent
+        align="end"
+        className="w-56 max-w-[calc(100vw-1.5rem)]"
+      >
         <DropdownMenuItem
+          className="min-h-11 md:min-h-8"
           onClick={async () => {
             const ok = await confirm({
               confirmLabel: t("calendar.clearPlannedAction"),

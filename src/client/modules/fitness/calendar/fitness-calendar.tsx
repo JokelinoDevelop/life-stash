@@ -1,6 +1,6 @@
+import { format } from "date-fns";
 import { createContext, use, useMemo } from "react";
 import type { ComponentProps } from "react";
-import { enGB, mk } from "react-day-picker/locale";
 import { useTranslation } from "react-i18next";
 
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
@@ -8,7 +8,7 @@ import { todayIso } from "@/lib/partial-date";
 import { cn } from "@/lib/utils";
 
 import type { SessionStatus } from "../sessions/session-status";
-import { isoOfLocal, localOfIso } from "./calendar-dates";
+import { calendarLocale, isoOfLocal, localOfIso } from "./calendar-dates";
 
 interface DayItem {
   name: string;
@@ -40,6 +40,13 @@ const MARK: Record<SessionStatus, string> = {
 const YEARS_BACK = 5;
 const YEARS_AHEAD = 3;
 
+const DOT: Record<SessionStatus, string> = {
+  done: "group-data-[selected=true]/day:bg-primary-foreground",
+  missed: "group-data-[selected=true]/day:bg-primary-foreground",
+  planned: "group-data-[selected=true]/day:border-primary-foreground",
+  skipped: "group-data-[selected=true]/day:border-primary-foreground/60",
+};
+
 const MAX_DOTS = 3;
 const MAX_NAMES = 3;
 
@@ -47,11 +54,15 @@ const MAX_NAMES = 3;
 const Dots = ({ items }: { items: readonly DayItem[] }) => (
   <span
     aria-hidden="true"
-    className="flex h-1.5 items-center gap-0.5 md:hidden"
+    className="flex h-1.5 items-center gap-0.5 xl:@xl/month:hidden"
   >
     {items.slice(0, MAX_DOTS).map((item, index) => (
       <span
-        className={cn("size-1.5 rounded-full", MARK[item.status])}
+        className={cn(
+          "size-1.5 rounded-full",
+          MARK[item.status],
+          DOT[item.status]
+        )}
         // Dots of the same status are interchangeable.
         // oxlint-disable-next-line react/no-array-index-key
         key={`${item.status}-${index}`}
@@ -68,7 +79,7 @@ const Names = ({ items }: { items: readonly DayItem[] }) => {
   return (
     <span
       aria-hidden="true"
-      className="hidden min-w-0 flex-col gap-0.5 !opacity-100 md:flex"
+      className="hidden min-w-0 flex-col gap-0.5 !opacity-100 xl:@xl/month:flex"
     >
       {items.slice(0, MAX_NAMES).map((item, index) => (
         <span
@@ -110,7 +121,9 @@ const FitnessDayButton = (props: ComponentProps<typeof CalendarDayButton>) => {
         onAdd(iso);
       }}
     >
-      <span className="md:px-0.5 md:text-sm md:!opacity-100">{children}</span>
+      <span className="xl:@xl/month:px-0.5 xl:@xl/month:text-sm xl:@xl/month:!opacity-100">
+        {children}
+      </span>
       <Dots items={items} />
       <Names items={items} />
     </CalendarDayButton>
@@ -134,7 +147,7 @@ export const FitnessCalendar = ({
   selected: string;
 }) => {
   const { i18n } = useTranslation();
-  const localeTag = i18n.language === "mk" ? "mk-MK" : "en-GB";
+  const locale = calendarLocale(i18n.language);
   const thisYear = Number(todayIso().slice(0, 4));
 
   const items = useMemo(() => {
@@ -159,10 +172,9 @@ export const FitnessCalendar = ({
         components={{ DayButton: FitnessDayButton }}
         endMonth={new Date(thisYear + YEARS_AHEAD, 11)}
         formatters={{
-          formatMonthDropdown: (date) =>
-            date.toLocaleString(localeTag, { month: "long" }),
+          formatMonthDropdown: (date) => format(date, "LLLL", { locale }),
         }}
-        locale={i18n.language === "mk" ? mk : enGB}
+        locale={locale}
         mode="single"
         month={localOfIso(`${month}-01`)}
         onMonthChange={(date) => {

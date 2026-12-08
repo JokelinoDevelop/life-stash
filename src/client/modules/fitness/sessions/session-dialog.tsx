@@ -91,10 +91,10 @@ const DeleteButton = ({
       }}
       size={occurrence === null ? "icon-compact" : "compact"}
       type="button"
-      variant="ghost"
+      variant={occurrence === null ? "ghost" : "destructive"}
     >
       <Trash2 />
-      {occurrence !== null && label}
+      {occurrence !== null && t("sessions.remove")}
     </Button>
   );
 };

@@ -60,6 +60,7 @@ export const QuickAdd = ({
       <div className="flex flex-wrap gap-1.5">
         {(trainings.data?.trainings ?? []).map((training) => (
           <Button
+            className="max-w-full min-w-0 justify-start"
             disabled={create.isPending}
             key={training.id}
             onClick={() => {
@@ -69,7 +70,7 @@ export const QuickAdd = ({
             variant="chip"
           >
             <Plus />
-            {training.name}
+            <span className="min-w-0 truncate">{training.name}</span>
           </Button>
         ))}
         <Button

@@ -37,27 +37,28 @@ const POPOVER_CLASS_NAMES = {
 } satisfies Partial<Record<string, string>>;
 
 /**
- * `month`: a full-width month grid for a page (Fitness). Phones: square cells with room under
- * the number for markers (status dots). Desktop: tall cells that fill the width, the number
+ * `month`: a full-width month grid for a page (Fitness). Narrow panes show status dots.
+ * Wide panes have tall cells that fill the width, the number
  * top-left and the day's items listed under it; hairlines between days. With
  * `captionLayout="dropdown"`, month and year are quiet dropdowns on the left, arrows on the right.
  */
 const MONTH_CLASS_NAMES = {
-  root: "w-full",
+  root: "@container/month w-full min-w-0",
   month: "flex w-full flex-col gap-3",
   nav: "absolute top-0 right-0 flex items-center gap-0.5",
   month_caption: "flex h-(--cell-size) w-full items-center pr-18",
   dropdowns:
-    "flex h-(--cell-size) items-center gap-0.5 text-base font-semibold",
+    "flex h-(--cell-size) items-center gap-0.5 text-sm font-semibold xl:@xl/month:text-base",
   dropdown_root:
     "hover:bg-accent has-focus:ring-ring/50 relative rounded-md transition-colors has-focus:ring-[3px]",
   caption_label:
-    "[&>svg]:text-muted-foreground flex h-9 items-center gap-1 rounded-md px-2 text-base font-semibold select-none [&>svg]:size-4",
-  month_grid: "w-full border-collapse",
+    "[&>svg]:text-muted-foreground flex h-9 items-center gap-1 rounded-md px-1.5 text-sm font-semibold select-none xl:@xl/month:px-2 xl:@xl/month:text-base [&>svg]:size-3.5",
+  month_grid: "w-full table-fixed border-collapse",
+  weekdays: "table-row",
   weekday:
-    "text-muted-foreground flex-1 pb-1 text-[0.6875rem] font-medium tracking-wide uppercase select-none md:pb-2 md:text-left md:pl-2",
-  week: "mt-1 flex w-full md:mt-0",
-  day: "group/day relative aspect-square h-full w-full min-w-0 flex-1 p-0 text-center select-none md:aspect-auto md:h-(--month-cell-h,--spacing(24)) md:overflow-hidden md:border-divider md:border-t md:p-px md:[&:not(:first-child)]:border-l",
+    "text-muted-foreground pb-1 text-[0.6875rem] font-medium tracking-wide uppercase select-none xl:@xl/month:pb-2 xl:@xl/month:pl-2 xl:@xl/month:text-left",
+  week: "table-row",
+  day: "group/day relative p-0.5 text-center select-none xl:@xl/month:border-divider xl:@xl/month:h-(--month-cell-h,--spacing(24)) xl:@xl/month:overflow-hidden xl:@xl/month:border-t xl:@xl/month:p-px xl:@xl/month:[&:not(:first-child)]:border-l",
   today: "",
   outside: "text-muted-foreground/60 aria-selected:text-muted-foreground",
 } satisfies Partial<Record<string, string>>;
@@ -88,7 +89,7 @@ function Calendar({
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
-        "group/calendar bg-background p-3 [--cell-size:--spacing(8)] data-[variant=month]:bg-transparent data-[variant=month]:[--cell-size:--spacing(10)] data-[variant=popover]:[--cell-size:--spacing(11)] md:data-[variant=popover]:[--cell-size:--spacing(9)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=drawer-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
+        "group/calendar bg-background p-3 [--cell-size:--spacing(8)] data-[variant=month]:bg-transparent data-[variant=month]:p-0 data-[variant=month]:[--cell-size:--spacing(9)] data-[variant=popover]:[--cell-size:--spacing(11)] md:data-[variant=popover]:[--cell-size:--spacing(9)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=drawer-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className
@@ -282,10 +283,10 @@ function CalendarDayButton({
         "group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground dark:hover:text-accent-foreground flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-[3px] data-[range-end=true]:rounded-md data-[range-end=true]:rounded-r-md data-[range-middle=true]:rounded-none data-[range-start=true]:rounded-md data-[range-start=true]:rounded-l-md [&>span]:text-xs [&>span]:opacity-70",
         // Popover variant: today in the accent with a dot below (white on the selected day).
         "group-data-[variant=popover]/calendar:data-[today=true]:text-primary group-data-[variant=popover]/calendar:data-[today=true]:after:bg-primary group-data-[variant=popover]/calendar:data-[today=true]:data-[selected-single=true]:text-primary-foreground group-data-[variant=popover]/calendar:data-[today=true]:data-[selected-single=true]:after:bg-primary-foreground group-data-[variant=popover]/calendar:relative group-data-[variant=popover]/calendar:text-sm group-data-[variant=popover]/calendar:tabular-nums group-data-[variant=popover]/calendar:data-[today=true]:font-semibold group-data-[variant=popover]/calendar:data-[today=true]:after:absolute group-data-[variant=popover]/calendar:data-[today=true]:after:bottom-1 group-data-[variant=popover]/calendar:data-[today=true]:after:left-1/2 group-data-[variant=popover]/calendar:data-[today=true]:after:size-1 group-data-[variant=popover]/calendar:data-[today=true]:after:-translate-x-1/2 group-data-[variant=popover]/calendar:data-[today=true]:after:rounded-full",
-        // Month variant: today's number in the accent and semibold.
-        "group-data-[variant=month]/calendar:data-[today=true]:text-primary group-data-[variant=month]/calendar:data-[today=true]:data-[selected-single=true]:text-primary-foreground group-data-[variant=month]/calendar:tabular-nums group-data-[variant=month]/calendar:data-[today=true]:font-semibold",
-        // Month variant, desktop: a tall cell, content from the top-left; the chosen day is a quiet accent with a ring.
-        "md:group-data-[variant=month]/calendar:data-[selected-single=true]:bg-accent md:group-data-[variant=month]/calendar:data-[selected-single=true]:text-foreground md:group-data-[variant=month]/calendar:data-[selected-single=true]:ring-primary md:group-data-[variant=month]/calendar:data-[today=true]:data-[selected-single=true]:text-primary md:group-data-[variant=month]/calendar:aspect-auto md:group-data-[variant=month]/calendar:h-full md:group-data-[variant=month]/calendar:items-stretch md:group-data-[variant=month]/calendar:justify-start md:group-data-[variant=month]/calendar:gap-1 md:group-data-[variant=month]/calendar:p-1 md:group-data-[variant=month]/calendar:text-left md:group-data-[variant=month]/calendar:data-[selected-single=true]:ring-1",
+        // The month grid also lives in a narrow pane on desktop.
+        "group-data-[variant=month]/calendar:data-[today=true]:text-primary group-data-[variant=month]/calendar:data-[today=true]:data-[selected-single=true]:text-primary-foreground group-data-[variant=month]/calendar:aspect-auto group-data-[variant=month]/calendar:h-10 group-data-[variant=month]/calendar:min-w-0 group-data-[variant=month]/calendar:tabular-nums group-data-[variant=month]/calendar:data-[today=true]:font-semibold",
+        // A wide month grid shows names, with the selected day's outline inset inside the cell.
+        "xl:@xl/month:group-data-[variant=month]/calendar:data-[selected-single=true]:bg-accent xl:@xl/month:group-data-[variant=month]/calendar:data-[selected-single=true]:text-foreground xl:@xl/month:group-data-[variant=month]/calendar:data-[selected-single=true]:ring-primary xl:@xl/month:group-data-[variant=month]/calendar:data-[today=true]:data-[selected-single=true]:text-primary xl:@xl/month:group-data-[variant=month]/calendar:absolute xl:@xl/month:group-data-[variant=month]/calendar:inset-0 xl:@xl/month:group-data-[variant=month]/calendar:h-full xl:@xl/month:group-data-[variant=month]/calendar:items-stretch xl:@xl/month:group-data-[variant=month]/calendar:justify-start xl:@xl/month:group-data-[variant=month]/calendar:p-1 xl:@xl/month:group-data-[variant=month]/calendar:text-left xl:@xl/month:group-data-[variant=month]/calendar:data-[selected-single=true]:ring-1 xl:@xl/month:group-data-[variant=month]/calendar:data-[selected-single=true]:ring-inset",
         defaultClassNames.day,
         className
       )}

@@ -13,6 +13,7 @@ import { useSessionActions } from "./use-session-actions";
 export const SessionActions = ({ session }: { session: ActionableSession }) => {
   const { t } = useTranslation("fitness");
   const actions = useSessionActions();
+  const skip = t("sessions.skip");
 
   if (!actions.open(session)) {
     return (
@@ -36,15 +37,16 @@ export const SessionActions = ({ session }: { session: ActionableSession }) => {
     <>
       <span className="hidden shrink-0 items-center gap-1 md:flex">
         <Button
+          aria-label={skip}
           disabled={actions.pending}
           onClick={() => {
             void actions.mark(session, "skipped");
           }}
-          size="xs"
+          size="icon-compact"
+          title={skip}
           variant="ghost"
         >
           <SkipForward />
-          {t("sessions.skip")}
         </Button>
         <Button
           disabled={actions.pending}
