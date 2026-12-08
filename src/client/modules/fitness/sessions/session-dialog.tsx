@@ -12,6 +12,7 @@ import {
   useCreateSession,
   useDeleteSession,
   usePutOccurrence,
+  useRemoveOccurrence,
   useUpdateSession,
 } from "../fitness.mutations";
 import {
@@ -32,40 +33,68 @@ import { SessionForm } from "./forms/session-form/session-form";
 type Close = () => Promise<void>;
 
 const DeleteButton = ({
-  name,
+  detail,
   onClose,
-  sessionId,
 }: {
-  name: string;
+  detail: SessionDetail;
   onClose: Close;
-  sessionId: string;
 }) => {
   const { t } = useTranslation("fitness");
   const { t: tc } = useTranslation();
   const confirm = useConfirm();
-  const remove = useDeleteSession();
+  const deleteSession = useDeleteSession();
+  const removeOccurrence = useRemoveOccurrence();
+  const { id, name, originalDate, scheduleId } = detail;
+
+  const occurrence =
+    scheduleId !== null && originalDate !== null
+      ? { originalDate, scheduleId }
+      : null;
+
+  const label =
+    occurrence === null ? tc("actions.delete") : t("sessions.removeOccurrence");
 
   return (
     <Button
-      aria-label={tc("actions.delete")}
+      aria-label={label}
+      disabled={deleteSession.isPending || removeOccurrence.isPending}
       onClick={async () => {
         const ok = await confirm({
-          confirmLabel: tc("actions.delete"),
-          description: t("sessions.deleteDescription", { name }),
-          title: t("sessions.deleteTitle"),
+          confirmLabel: label,
+          description:
+            occurrence === null
+              ? t("sessions.deleteDescription", { name })
+              : t("sessions.removeOccurrenceDescription", { name }),
+          title:
+            occurrence === null
+              ? t("sessions.deleteTitle")
+              : t("sessions.removeOccurrenceTitle"),
           tone: "destructive",
         });
 
-        if (ok) {
-          await remove.mutateAsync(sessionId);
-          await onClose();
+        if (!ok) {
+          return;
         }
+
+        try {
+          if (occurrence !== null) {
+            await removeOccurrence.mutateAsync(occurrence);
+          } else if (id !== null) {
+            await deleteSession.mutateAsync(id);
+          }
+        } catch {
+          // The mutation has already shown its error.
+          return;
+        }
+
+        await onClose();
       }}
-      size="icon-compact"
+      size={occurrence === null ? "icon-compact" : "compact"}
       type="button"
       variant="ghost"
     >
       <Trash2 />
+      {occurrence !== null && label}
     </Button>
   );
 };
@@ -93,13 +122,14 @@ const ExistingSession = ({
   const putOccurrence = usePutOccurrence();
   const locked = detail.scheduleId !== null;
   const { id, originalDate, scheduleId } = detail;
+  const canRemove = locked ? detail.status !== "done" : id !== null;
 
   return (
     <SessionForm
       defaultValues={sessionToFormValues(detail)}
       footerStart={
-        id !== null && !locked ? (
-          <DeleteButton name={detail.name} onClose={onClose} sessionId={id} />
+        canRemove ? (
+          <DeleteButton detail={detail} onClose={onClose} />
         ) : undefined
       }
       lockedTraining={locked ? detail.name : undefined}

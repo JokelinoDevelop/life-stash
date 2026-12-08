@@ -1,6 +1,6 @@
 import type { CalendarStatus } from "@shared/domain/fitness/schedule";
 
-import type { SessionDetail } from "../sessions.service";
+import type { SessionDetail } from "../sessions.types";
 
 export interface GetSessionResponse {
   id: string | null;

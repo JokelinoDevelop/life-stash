@@ -25,6 +25,12 @@
     "more_one": "+{{count}} more",
     "more_other": "+{{count}} more",
     "comingUp": "Coming up",
+    "dayActions": "Calendar day actions",
+    "clearPlanned": "Clear planned sessions from this date",
+    "clearPlannedTitle": "Clear planned sessions?",
+    "clearPlannedAction": "Clear sessions",
+    "clearPlannedDescription": "From {{date}} onward, weekly repeats will stop and planned sessions will be removed. Your training templates and completed or skipped sessions will stay.",
+    "plannedCleared": "Planned sessions cleared",
     "todayButton": "Today",
     "month": "Month",
     "year": "Year"
@@ -84,6 +90,10 @@
     "deleted": "Session deleted",
     "deleteTitle": "Delete this session?",
     "deleteDescription": "{{name}} is removed from the calendar.",
+    "removeOccurrence": "Remove this occurrence",
+    "removeOccurrenceTitle": "Remove this occurrence?",
+    "removeOccurrenceDescription": "This session of {{name}} will disappear from the calendar. The weekly repeat will continue.",
+    "occurrenceRemoved": "Occurrence removed",
     "lastTime": "Last time ({{date}}):",
     "skip": "Skip",
     "done": "Done",
@@ -165,6 +175,7 @@
     "calendar": "Fitness calendar"
   },
   "errors": {
+    "completedOccurrence": "This session has already been completed.",
     "notAnOccurrence": "That day isn't part of this training's weekly repeat.",
     "sessionNeedsTraining": "Pick a training or say what you did.",
     "trainingArchived": "This training is archived. Restore it to plan sessions."

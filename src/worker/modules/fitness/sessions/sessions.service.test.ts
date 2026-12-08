@@ -2,14 +2,10 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiError } from "../../../core/errors";
-import {
-  fakeSchedules,
-  fakeSessions,
-  fakeTrainings,
-  fixedClock,
-} from "../fitness.fakes";
+import { fakeSchedules, fakeTrainings, fixedClock } from "../fitness.fakes";
 import { TrainingsService } from "../trainings/trainings.service";
 import { CalendarReader } from "./calendar";
+import { FakeSessions } from "./sessions.fake";
 import { SessionsService } from "./sessions.service";
 
 const TODAY = "2026-11-24";
@@ -28,7 +24,7 @@ const codeOf = async (promise: Promise<unknown>): Promise<string> => {
 const setup = async () => {
   const trainingsRepo = fakeTrainings();
   const schedules = fakeSchedules();
-  const repo = fakeSessions();
+  const repo = new FakeSessions(schedules);
   const clock = fixedClock(TODAY);
 
   const trainings = new TrainingsService({
@@ -54,6 +50,7 @@ const setup = async () => {
   const service = new SessionsService({
     calendar,
     clock,
+    occurrences: repo,
     repo,
     schedules,
     trainings,

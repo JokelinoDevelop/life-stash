@@ -3,6 +3,7 @@ import { sendPushToUser } from "../../core/push";
 import { DayRemindersService } from "./notifications/day-reminders.service";
 import { FitnessOverviewService } from "./overview/overview.service";
 import { CalendarReader } from "./sessions/calendar";
+import { OccurrencesRepository } from "./sessions/occurrences.repository";
 import { SessionsRepository } from "./sessions/sessions.repository";
 import { SessionsService } from "./sessions/sessions.service";
 import { FitnessSettingsService } from "./settings/settings.service";
@@ -70,6 +71,7 @@ export const createFitnessModule = ({
     sessions: new SessionsService({
       calendar,
       clock,
+      occurrences: new OccurrencesRepository(db, householdId, userId),
       repo: sessionsRepo,
       schedules,
       trainings,

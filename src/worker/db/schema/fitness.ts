@@ -89,6 +89,7 @@ export const fitnessSessions = sqliteTable(
     note: text("note"),
     /** The schedule occurrence this row stands for (it may have moved to `date`). */
     originalDate: text("original_date"),
+    removedAt: text("removed_at"),
     scheduleId: text("schedule_id").references(() => fitnessSchedules.id, {
       onDelete: "set null",
     }),

@@ -1,4 +1,14 @@
-import { and, between, desc, eq, gte, isNotNull, lt, or } from "drizzle-orm";
+import {
+  and,
+  between,
+  desc,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+} from "drizzle-orm";
 
 import type { Db } from "../../../core/db";
 import { fitnessSessions } from "../../../db/schema/fitness";
@@ -133,21 +143,38 @@ export class SessionsRepository {
     return row;
   }
 
-  async update(sessionId: string, patch: SessionPatch): Promise<void> {
+  async update(sessionId: string, patch: SessionPatch): Promise<boolean> {
     if (Object.keys(patch).length === 0) {
-      return;
+      const row = await this.findById(sessionId);
+
+      return row?.removedAt === null;
     }
 
-    await this.#db
+    const [row] = await this.#db
       .update(fitnessSessions)
       .set(patch)
-      .where(and(eq(fitnessSessions.id, sessionId), this.#mine()));
+      .where(
+        and(
+          eq(fitnessSessions.id, sessionId),
+          this.#mine(),
+          isNull(fitnessSessions.removedAt)
+        )
+      )
+      .returning({ id: fitnessSessions.id });
+
+    return row !== undefined;
   }
 
   async delete(sessionId: string): Promise<void> {
     await this.#db
       .delete(fitnessSessions)
-      .where(and(eq(fitnessSessions.id, sessionId), this.#mine()));
+      .where(
+        and(
+          eq(fitnessSessions.id, sessionId),
+          this.#mine(),
+          isNull(fitnessSessions.removedAt)
+        )
+      );
   }
 
   /** Moves a closed schedule's occurrences from `fromDate` on to its replacement. */

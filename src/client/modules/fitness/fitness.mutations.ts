@@ -140,6 +140,34 @@ export const useDeleteSession = () => {
   });
 };
 
+type RemoveOccurrenceQuery = InferRequestType<
+  typeof api.fitness.sessions.occurrence.$delete
+>["query"];
+
+export const useRemoveOccurrence = () => {
+  const { t } = useTranslation("fitness");
+
+  return useAppMutation({
+    invalidate,
+    mutationFn: async (query: RemoveOccurrenceQuery) =>
+      await unwrap(api.fitness.sessions.occurrence.$delete({ query })),
+    success: t("sessions.occurrenceRemoved"),
+  });
+};
+
+export const useClearPlannedSessions = () => {
+  const { t } = useTranslation("fitness");
+
+  return useAppMutation({
+    invalidate,
+    mutationFn: async (from: string) =>
+      await unwrap(
+        api.fitness.sessions["clear-planned"].$post({ json: { from } })
+      ),
+    success: t("calendar.plannedCleared"),
+  });
+};
+
 export const useUpsertWeight = () => {
   const { t } = useTranslation("fitness");
 

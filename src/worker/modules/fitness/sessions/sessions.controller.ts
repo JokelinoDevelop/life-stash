@@ -2,6 +2,8 @@ import { Hono } from "hono";
 
 import type { AppEnv } from "../../../core/app-env";
 import { validate } from "../../../core/validate";
+import { clearPlannedRequest } from "./dto/clear-planned.request";
+import type { ClearPlannedResponse } from "./dto/clear-planned.response";
 import { createSessionRequest } from "./dto/create-session.request";
 import type { CreateSessionResponse } from "./dto/create-session.response";
 import { deleteSessionParams } from "./dto/delete-session.request";
@@ -20,12 +22,15 @@ import { toGetSessionResponse } from "./dto/get-session.response";
 import type { GetSessionResponse } from "./dto/get-session.response";
 import { putOccurrenceRequest } from "./dto/put-occurrence.request";
 import type { PutOccurrenceResponse } from "./dto/put-occurrence.response";
+import { removeOccurrenceQuery } from "./dto/remove-occurrence.request";
+import type { RemoveOccurrenceResponse } from "./dto/remove-occurrence.response";
 import {
   updateSessionParams,
   updateSessionRequest,
 } from "./dto/update-session.request";
 import type { UpdateSessionResponse } from "./dto/update-session.response";
 
+const OCCURRENCE_PATH = "/occurrence";
 const SESSION_PATH = "/:sessionId";
 
 export const sessionsController = new Hono<AppEnv>()
@@ -36,7 +41,7 @@ export const sessionsController = new Hono<AppEnv>()
 
     return c.json(body);
   })
-  .get("/occurrence", validate("query", getOccurrenceQuery), async (c) => {
+  .get(OCCURRENCE_PATH, validate("query", getOccurrenceQuery), async (c) => {
     const { scheduleId, originalDate } = c.req.valid("query");
 
     const detail = await c.var.container.fitness.sessions.occurrence(
@@ -48,12 +53,34 @@ export const sessionsController = new Hono<AppEnv>()
 
     return c.json(body);
   })
-  .put("/occurrence", validate("json", putOccurrenceRequest), async (c) => {
+  .put(OCCURRENCE_PATH, validate("json", putOccurrenceRequest), async (c) => {
     const row = await c.var.container.fitness.sessions.putOccurrence(
       c.req.valid("json")
     );
 
     const body: PutOccurrenceResponse = { id: row.id };
+
+    return c.json(body);
+  })
+  .delete(
+    OCCURRENCE_PATH,
+    validate("query", removeOccurrenceQuery),
+    async (c) => {
+      const { scheduleId, originalDate } = c.req.valid("query");
+      await c.var.container.fitness.sessions.removeOccurrence(
+        scheduleId,
+        originalDate
+      );
+      const body: RemoveOccurrenceResponse = { ok: true };
+
+      return c.json(body);
+    }
+  )
+  .post("/clear-planned", validate("json", clearPlannedRequest), async (c) => {
+    await c.var.container.fitness.sessions.clearPlanned(
+      c.req.valid("json").from
+    );
+    const body: ClearPlannedResponse = { ok: true };
 
     return c.json(body);
   })

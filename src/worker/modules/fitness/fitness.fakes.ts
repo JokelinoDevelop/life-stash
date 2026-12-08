@@ -1,7 +1,3 @@
-import type {
-  SessionRow,
-  SessionsRepositoryPort,
-} from "./sessions/sessions.repository";
 /**
  * Test-only: in-memory stand-ins for the Fitness repositories, so services can be tested
  * without a database.
@@ -70,7 +66,11 @@ export const fakeSchedules = (): SchedulesRepositoryPort & {
 
   return {
     close: async (id, endDate) => {
-      rows = rows.map((row) => (row.id === id ? { ...row, endDate } : row));
+      rows = rows.map((row) =>
+        row.id === id && (row.endDate === null || row.endDate > endDate)
+          ? { ...row, endDate }
+          : row
+      );
       await Promise.resolve();
     },
     delete: async (id) => {
@@ -116,96 +116,6 @@ export const fakeSchedules = (): SchedulesRepositoryPort & {
     get rows() {
       return rows;
     },
-  };
-};
-
-export const fakeSessions = (): SessionsRepositoryPort & {
-  rows: SessionRow[];
-} => {
-  let rows: SessionRow[] = [];
-
-  const update: SessionsRepositoryPort["update"] = async (id, patch) => {
-    rows = rows.map((row) => (row.id === id ? { ...row, ...patch } : row));
-    await Promise.resolve();
-  };
-
-  return {
-    delete: async (id) => {
-      rows = rows.filter((row) => row.id !== id);
-      await Promise.resolve();
-    },
-    findById: async (id) =>
-      await Promise.resolve(rows.find((row) => row.id === id)),
-    findOccurrence: async (scheduleId, originalDate) =>
-      await Promise.resolve(
-        rows.find(
-          (row) =>
-            row.scheduleId === scheduleId && row.originalDate === originalDate
-        )
-      ),
-    insert: async (values) => {
-      const row: SessionRow = {
-        ...scope,
-        createdAt: STAMP,
-        date: values.date,
-        durationMinutes: values.durationMinutes ?? null,
-        id: crypto.randomUUID(),
-        note: values.note ?? null,
-        originalDate: values.originalDate ?? null,
-        scheduleId: values.scheduleId ?? null,
-        status: values.status,
-        title: values.title ?? null,
-        trainingId: values.trainingId ?? null,
-        updatedAt: STAMP,
-      };
-
-      rows.push(row);
-
-      return await Promise.resolve(row);
-    },
-    lastNote: async (trainingId, before) => {
-      const [row] = rows
-        .filter(
-          (item) =>
-            item.trainingId === trainingId &&
-            item.status === "done" &&
-            item.date < before &&
-            item.note !== null
-        )
-        .toSorted((a, b) => b.date.localeCompare(a.date));
-
-      return await Promise.resolve(
-        row?.note === null || row === undefined
-          ? undefined
-          : { date: row.date, note: row.note }
-      );
-    },
-    listForRange: async (from, to) => {
-      const within = (date: string | null) =>
-        date !== null && date >= from && date <= to;
-
-      return await Promise.resolve(
-        rows.filter(
-          (row) =>
-            within(row.date) ||
-            (row.scheduleId !== null && within(row.originalDate))
-        )
-      );
-    },
-    reassignSchedule: async (fromId, toId, fromDate) => {
-      rows = rows.map((row) =>
-        row.scheduleId === fromId &&
-        row.originalDate !== null &&
-        row.originalDate >= fromDate
-          ? { ...row, scheduleId: toId }
-          : row
-      );
-      await Promise.resolve();
-    },
-    get rows() {
-      return rows;
-    },
-    update,
   };
 };
 

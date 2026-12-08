@@ -133,9 +133,11 @@ Repeats are **never generated ahead**: reading the calendar expands each schedul
 
 ### `fitness_sessions`
 
-id, household_id, user_id, training_id? (null = a free-form unplanned session), title? (its name when there is no training), schedule_id? (set null if the schedule goes), original_date? (the occurrence this row stands for), date, status (`planned`/`done`/`skipped`), duration_minutes?, note?, created_at, updated_at
+id, household_id, user_id, training_id? (null = a free-form unplanned session), title? (its name when there is no training), schedule_id? (set null if the schedule goes), original_date? (the occurrence this row stands for), date, status (`planned`/`done`/`skipped`), duration_minutes?, note?, removed_at?, created_at, updated_at
 
-Unique: (schedule_id, original_date) where schedule_id is set. One-offs and unplanned sessions are always stored; a weekly occurrence gets a row only when it is touched (done, skipped, moved, note) via `PUT /api/fitness/sessions/occurrence`, and that row replaces the occurrence on the calendar even after moving to another `date`. Deleting an occurrence's row puts it back to plain "planned". **Missed is derived** (planned and before today in the user's time zone), never stored. The "last time" note is the latest done session of the same training before the session's date that has a note.
+Unique: (schedule_id, original_date) where schedule_id is set. One-offs and unplanned sessions are always stored. A weekly occurrence gets a row when it is edited, logged, skipped, moved, or removed. That row takes the place of the original occurrence on the calendar even after moving to another date. A row with `removed_at` suppresses the original occurrence and is also hidden from the calendar. **Missed is derived** from a planned date before today in the user's time zone. The "last time" note is the latest done session of the same training before the session's date that has a note.
+
+Clearing planned sessions ends weekly schedules on the day before the selected date and clears stored planned sessions by their current calendar date. A session moved into the cleared range from an earlier day is marked removed so it cannot reappear before the cutoff. Completed and skipped sessions are preserved.
 
 Week progress counts done out of the week's sessions minus skipped ones (ISO weeks); the streak counts weeks in a row with at least one done session and none missed (skipped are excused; the current week adds once it qualifies and doesn't break the streak while open).
 

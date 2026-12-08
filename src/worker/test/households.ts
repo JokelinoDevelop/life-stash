@@ -13,7 +13,7 @@ const DAY_MS = 86_400_000;
 export const createTestHousehold = async (
   db: Db,
   name: string
-): Promise<{ householdId: string; cookie: string }> => {
+): Promise<{ householdId: string; cookie: string; userId: string }> => {
   const newHouseholdId = crypto.randomUUID();
   const userId = crypto.randomUUID();
   const token = `${name}-${crypto.randomUUID()}`;
@@ -29,7 +29,7 @@ export const createTestHousehold = async (
     userId,
   });
 
-  return { cookie: `ls_session=${token}`, householdId: newHouseholdId };
+  return { cookie: `ls_session=${token}`, householdId: newHouseholdId, userId };
 };
 
 /** Test-only: a second member of an existing household, with their own session. */

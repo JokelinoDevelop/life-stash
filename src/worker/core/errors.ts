@@ -54,7 +54,8 @@ export type FinanceErrorCode =
 export type FitnessErrorCode =
   | "fitness.not_an_occurrence"
   | "fitness.session_needs_training"
-  | "fitness.training_archived";
+  | "fitness.training_archived"
+  | "fitness.completed_occurrence";
 
 export class ApiError extends Error {
   override readonly name = "ApiError";

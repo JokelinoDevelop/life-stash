@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, isNull, lte, or } from "drizzle-orm";
 
 import type { Db } from "../../../core/db";
 import { fitnessSchedules } from "../../../db/schema/fitness";
@@ -102,7 +102,16 @@ export class SchedulesRepository {
     await this.#db
       .update(fitnessSchedules)
       .set({ endDate })
-      .where(and(eq(fitnessSchedules.id, scheduleId), this.#mine()));
+      .where(
+        and(
+          eq(fitnessSchedules.id, scheduleId),
+          this.#mine(),
+          or(
+            isNull(fitnessSchedules.endDate),
+            gt(fitnessSchedules.endDate, endDate)
+          )
+        )
+      );
   }
 
   async delete(scheduleId: string): Promise<void> {

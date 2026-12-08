@@ -1,64 +1,28 @@
 import { deriveStatus, expandSchedule } from "@shared/domain/fitness/schedule";
-import type {
-  CalendarStatus,
-  StoredStatus,
-} from "@shared/domain/fitness/schedule";
 
 import { domainError, notFound } from "../../../core/errors";
 import type { SchedulesRepositoryPort } from "../trainings/schedules.repository";
 import type { TrainingsService } from "../trainings/trainings.service";
 import type { FitnessClockPort } from "../user/clock";
 import type { CalendarPort, NamedCalendarEntry } from "./calendar";
+import type { OccurrencesRepositoryPort } from "./occurrences.repository";
 import type {
   SessionPatch,
   SessionRow,
   SessionsRepositoryPort,
 } from "./sessions.repository";
-
-export interface LastNote {
-  date: string;
-  note: string;
-}
-
-export interface SessionDetail {
-  /** Null for an occurrence nobody has touched yet. */
-  id: string | null;
-  scheduleId: string | null;
-  originalDate: string | null;
-  trainingId: string | null;
-  name: string;
-  title: string | null;
-  date: string;
-  status: CalendarStatus;
-  durationMinutes: number | null;
-  note: string | null;
-  /** The note from the last time this training was done. */
-  previousNote: LastNote | null;
-}
-
-export interface CreateSessionInput {
-  trainingId: string | null;
-  title: string | null;
-  date: string;
-  status: StoredStatus;
-  durationMinutes: number | null;
-  note: string | null;
-}
-
-export interface OccurrenceInput {
-  scheduleId: string;
-  originalDate: string;
-  status?: StoredStatus;
-  date?: string;
-  durationMinutes?: number | null;
-  note?: string | null;
-}
-
-export type UpdateSessionInput = Partial<CreateSessionInput>;
+import type {
+  CreateSessionInput,
+  LastNote,
+  OccurrenceInput,
+  SessionDetail,
+  UpdateSessionInput,
+} from "./sessions.types";
 
 /** Sessions on the calendar: one-offs, unplanned ones and touched weekly occurrences. */
 export class SessionsService {
   readonly #repo: SessionsRepositoryPort;
+  readonly #occurrences: OccurrencesRepositoryPort;
   readonly #schedules: Pick<SchedulesRepositoryPort, "findById">;
   readonly #trainings: Pick<TrainingsService, "requireForSession">;
   readonly #calendar: CalendarPort;
@@ -66,12 +30,14 @@ export class SessionsService {
 
   constructor(deps: {
     repo: SessionsRepositoryPort;
+    occurrences: OccurrencesRepositoryPort;
     schedules: Pick<SchedulesRepositoryPort, "findById">;
     trainings: Pick<TrainingsService, "requireForSession">;
     calendar: CalendarPort;
     clock: FitnessClockPort;
   }) {
     this.#repo = deps.repo;
+    this.#occurrences = deps.occurrences;
     this.#schedules = deps.schedules;
     this.#trainings = deps.trainings;
     this.#calendar = deps.calendar;
@@ -124,7 +90,7 @@ export class SessionsService {
       this.#clock.today(),
     ]);
 
-    if (!row) {
+    if (!row || row.removedAt !== null) {
       throw notFound();
     }
 
@@ -161,6 +127,10 @@ export class SessionsService {
     ]);
 
     if (stored !== undefined) {
+      if (stored.removedAt !== null) {
+        throw notFound();
+      }
+
       return await this.#detail(stored, today);
     }
 
@@ -220,34 +190,24 @@ export class SessionsService {
   /** Done / skipped / moved / note on a weekly occurrence: writes its row the first time. */
   async putOccurrence(input: OccurrenceInput): Promise<SessionRow> {
     const { scheduleId, originalDate, ...changes } = input;
+    await this.#requireOccurrence(scheduleId, originalDate);
 
-    const [schedule, stored] = await Promise.all([
-      this.#requireOccurrence(scheduleId, originalDate),
-      this.#repo.findOccurrence(scheduleId, originalDate),
-    ]);
+    const row = await this.#occurrences.saveOccurrence(
+      { originalDate, scheduleId },
+      changes
+    );
 
-    if (stored !== undefined) {
-      await this.#repo.update(stored.id, changes);
-
-      return { ...stored, ...changes };
+    if (row === undefined) {
+      throw notFound();
     }
 
-    return await this.#repo.insert({
-      originalDate,
-      scheduleId,
-      date: changes.date ?? originalDate,
-      durationMinutes: changes.durationMinutes ?? null,
-      note: changes.note ?? null,
-      status: changes.status ?? "planned",
-      title: null,
-      trainingId: schedule.trainingId,
-    });
+    return row;
   }
 
   async update(sessionId: string, changes: UpdateSessionInput): Promise<void> {
     const current = await this.#repo.findById(sessionId);
 
-    if (!current) {
+    if (!current || current.removedAt !== null) {
       throw notFound();
     }
 
@@ -271,17 +231,51 @@ export class SessionsService {
       patch.title = trainingId === null ? title : null;
     }
 
-    await this.#repo.update(sessionId, patch);
+    if (!(await this.#repo.update(sessionId, patch))) {
+      throw notFound();
+    }
   }
 
   /** Removes a session; a weekly occurrence goes back to its plain planned state. */
   async delete(sessionId: string): Promise<void> {
     const current = await this.#repo.findById(sessionId);
 
-    if (!current) {
+    if (!current || current.removedAt !== null) {
       throw notFound();
     }
 
     await this.#repo.delete(sessionId);
+  }
+
+  async removeOccurrence(
+    scheduleId: string,
+    originalDate: string
+  ): Promise<void> {
+    const stored = await this.#repo.findOccurrence(scheduleId, originalDate);
+
+    if (stored === undefined) {
+      await this.#requireOccurrence(scheduleId, originalDate);
+    }
+
+    const removed = await this.#occurrences.removeOccurrence({
+      originalDate,
+      scheduleId,
+    });
+
+    if (removed) {
+      return;
+    }
+
+    const current = await this.#repo.findOccurrence(scheduleId, originalDate);
+
+    if (current?.status === "done") {
+      throw domainError("fitness.completed_occurrence", { status: 409 });
+    }
+
+    throw notFound();
+  }
+
+  async clearPlanned(from: string): Promise<void> {
+    await this.#occurrences.clearPlanned(from);
   }
 }

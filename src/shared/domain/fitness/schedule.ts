@@ -84,6 +84,7 @@ export interface StoredOccurrence {
   status: StoredStatus;
   durationMinutes: number | null;
   note: string | null;
+  removedAt: string | null;
 }
 
 export interface CalendarEntry {
@@ -147,18 +148,26 @@ export const mergeOccurrences = (
         ]
   );
 
-  const sessions: CalendarEntry[] = stored.map((row) => ({
-    date: row.date,
-    durationMinutes: row.durationMinutes,
-    id: row.id,
-    key: row.id,
-    note: row.note,
-    originalDate: row.originalDate,
-    scheduleId: row.scheduleId,
-    status: deriveStatus(row.status, row.date, today),
-    title: row.title,
-    trainingId: row.trainingId,
-  }));
+  const sessions: CalendarEntry[] = [];
+
+  for (const row of stored) {
+    if (row.removedAt !== null) {
+      continue;
+    }
+
+    sessions.push({
+      date: row.date,
+      durationMinutes: row.durationMinutes,
+      id: row.id,
+      key: row.id,
+      note: row.note,
+      originalDate: row.originalDate,
+      scheduleId: row.scheduleId,
+      status: deriveStatus(row.status, row.date, today),
+      title: row.title,
+      trainingId: row.trainingId,
+    });
+  }
 
   return [...untouched, ...sessions].toSorted((a, b) =>
     a.date === b.date

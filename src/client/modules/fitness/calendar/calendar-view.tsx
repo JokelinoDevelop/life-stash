@@ -17,6 +17,7 @@ import { calendarQuery, fitnessOverviewQuery } from "../fitness.queries";
 import { FitnessStats } from "../overview/fitness-stats";
 import { SessionRow } from "../sessions/session-row";
 import { calendarRange, calendarWeeks, localOfIso } from "./calendar-dates";
+import { CalendarDayMenu } from "./calendar-day-menu";
 import { ComingUp } from "./coming-up";
 import { FitnessCalendar } from "./fitness-calendar";
 import { QuickAdd } from "./quick-add";
@@ -132,19 +133,22 @@ export const CalendarView = ({
           <div className="xl:absolute xl:inset-0 xl:overflow-y-auto">
             <ListSection
               action={
-                <Button
-                  nativeButton={false}
-                  render={
-                    <FitnessDialogLink
-                      entry={{ date: day, dialog: "session" }}
-                    />
-                  }
-                  size="xs"
-                  variant="ghost"
-                >
-                  <Plus />
-                  {t("sessions.add")}
-                </Button>
+                <span className="flex shrink-0 items-center gap-1">
+                  <Button
+                    nativeButton={false}
+                    render={
+                      <FitnessDialogLink
+                        entry={{ date: day, dialog: "session" }}
+                      />
+                    }
+                    size="xs"
+                    variant="ghost"
+                  >
+                    <Plus />
+                    {t("sessions.add")}
+                  </Button>
+                  <CalendarDayMenu day={day} />
+                </span>
               }
               count={ofDay.length}
               title={title}

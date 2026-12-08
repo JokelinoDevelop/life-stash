@@ -1,0 +1,1 @@
+ALTER TABLE `fitness_sessions` ADD `removed_at` text;

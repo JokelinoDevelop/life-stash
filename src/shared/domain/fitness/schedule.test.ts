@@ -81,6 +81,7 @@ describe(expandSchedule, () => {
 });
 
 const stored = (patch: Partial<StoredOccurrence>): StoredOccurrence => ({
+  removedAt: null,
   date: "2026-11-23",
   durationMinutes: null,
   id: "s1",

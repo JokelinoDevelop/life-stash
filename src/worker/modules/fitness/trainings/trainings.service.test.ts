@@ -2,18 +2,14 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiError } from "../../../core/errors";
-import {
-  fakeSchedules,
-  fakeSessions,
-  fakeTrainings,
-  fixedClock,
-} from "../fitness.fakes";
+import { fakeSchedules, fakeTrainings, fixedClock } from "../fitness.fakes";
+import { FakeSessions } from "../sessions/sessions.fake";
 import { TrainingsService } from "./trainings.service";
 
 const setup = (today = "2026-11-24") => {
   const repo = fakeTrainings();
   const schedules = fakeSchedules();
-  const sessions = fakeSessions();
+  const sessions = new FakeSessions(schedules);
   const clock = { current: today };
 
   const service = new TrainingsService({

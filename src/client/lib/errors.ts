@@ -62,6 +62,7 @@ const FINANCE_MESSAGES = {
 } as const satisfies Record<FinanceErrorCode, string>;
 
 const FITNESS_MESSAGES = {
+  "fitness.completed_occurrence": "errors.completedOccurrence",
   "fitness.not_an_occurrence": "errors.notAnOccurrence",
   "fitness.session_needs_training": "errors.sessionNeedsTraining",
   "fitness.training_archived": "errors.trainingArchived",
