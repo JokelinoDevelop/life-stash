@@ -1,4 +1,9 @@
 {
+  "quickAdd": "Quick add",
+  "net": "Net this month",
+  "unpaid": "Unpaid invoices",
+  "noCars": "No cars yet",
+  "noSessions": "No sessions planned",
   "title": "Today",
   "horizons": {
     "overdue": "Overdue",

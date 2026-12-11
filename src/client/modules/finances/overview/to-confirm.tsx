@@ -78,16 +78,17 @@ export const ToConfirm = ({ overview }: { overview: FinanceOverview }) => {
               },
             ]}
           >
-            <div className="bg-card flex min-h-13 items-center gap-3 px-3.5 md:min-h-0 md:flex-1 md:px-5">
+            <div className="bg-card flex min-h-13 items-center gap-3 px-3.5 py-2 md:min-h-0 md:flex-1 md:px-5 md:py-0">
               <CategoryIcon name={item.categoryIcon} />
               <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-baseline md:gap-2">
-                <span className="truncate font-medium">{title(item)}</span>
-                <span className="text-muted-foreground truncate text-xs md:text-sm">
+                <span className="font-medium wrap-anywhere md:truncate">
+                  {title(item)}
+                </span>
+                <span className="font-medium wrap-anywhere tabular-nums md:hidden">
+                  {ledger.money(item.amountMinor, item.currency)}
+                </span>
+                <span className="text-muted-foreground text-xs wrap-anywhere md:truncate md:text-sm">
                   {meta(item)}
-                  <span className="md:hidden">
-                    {" · "}
-                    {ledger.money(item.amountMinor, item.currency)}
-                  </span>
                 </span>
               </div>
               <span className="text-muted-foreground hidden tabular-nums md:block">
@@ -115,7 +116,7 @@ export const ToConfirm = ({ overview }: { overview: FinanceOverview }) => {
                   onClick={() => {
                     confirm.mutate(item);
                   }}
-                  size="xs"
+                  size="compact"
                   variant="outline"
                 >
                   {t("recurring.confirm")}

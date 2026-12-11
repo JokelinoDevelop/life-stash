@@ -88,6 +88,53 @@ for (const path of PAGES) {
   });
 }
 
+test("desktop Today combines the agenda, summaries and Quick add", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "/");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: /^Overdue/u })).toBeVisible();
+  await expect(
+    main.getByRole("link", { name: /^Unpaid invoices/u })
+  ).toBeVisible();
+  await expect(
+    main.getByRole("link", { name: "Fitness", exact: true })
+  ).toBeVisible();
+  await expect(
+    main.getByRole("link", { name: "Garage", exact: true })
+  ).toBeVisible();
+  expect(await overflowing(page)).toEqual([]);
+  await main.getByRole("button", { name: "Quick add" }).click();
+  await page.getByRole("button", { name: "Expense", exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Add transaction" })
+  ).toBeVisible();
+});
+
+test("Today jumps to overdue items from the summary", async ({ page }) => {
+  await open(page, "/");
+  await page.getByRole("button", { name: /^\d+ Overdue$/u }).click();
+  await expect(page.locator("#today-overdue")).toBeFocused();
+});
+
+test("phone overview can change the period without leaving Finances", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 844, width: 390 });
+  await open(page, "/finances");
+  await page.getByRole("button", { name: "Period: All time" }).click();
+  await page
+    .getByRole("dialog")
+    .getByText("Last 12 months", { exact: true })
+    .click();
+  await expect(page).toHaveURL(/range=12m/u);
+  await expect(
+    page.getByRole("button", { name: "Period: Last 12 months" })
+  ).toBeVisible();
+  expect(await overflowing(page)).toEqual([]);
+});
+
 test("Fitness keeps all seven calendar columns visible with a long workout name", async ({
   page,
 }) => {
@@ -127,6 +174,9 @@ test("Fitness keeps all seven calendar columns visible with a long workout name"
       page.getByRole("link", { name: new RegExp(workout, "u") })
     ).toBeVisible();
     await expect(
+      month.getByRole("button", { name: /Upper Body Strength.*Planned/u })
+    ).toBeVisible();
+    await expect(
       month.getByRole("columnheader", { includeHidden: true })
     ).toHaveCount(7);
     expect(await overflowing(page)).toEqual([]);
@@ -137,6 +187,7 @@ test("Fitness keeps all seven calendar columns visible with a long workout name"
     );
   };
 
+  await verify(390);
   await verify(820);
   await verify(1280);
 });

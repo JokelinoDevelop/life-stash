@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 
 import { whenLaunched } from "@/lib/launch";
 import { cn } from "@/lib/utils";
-import { useTodayCount } from "@/modules/today/today-view";
+import { useTodayCount } from "@/modules/today/use-today-count";
 
 import { CommandMenuProvider } from "./command-menu";
 import { DoneTickHost } from "./done-tick";

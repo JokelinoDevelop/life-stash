@@ -1,8 +1,11 @@
-import { Check } from "lucide-react";
+import { ArrowLeft, Check, Plus } from "lucide-react";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+import { ResponsiveDialog } from "./responsive-dialog";
 import { TINT_TILE } from "./tint";
 import type { Tint } from "./tint";
 
@@ -25,7 +28,7 @@ export const Tile = ({
 }) => (
   <li>
     <button
-      className="bg-background active:bg-accent flex min-h-20 w-full flex-col items-center justify-center gap-1.5 rounded-xl px-1 text-center text-sm font-medium transition-colors"
+      className="bg-background active:bg-accent hover:bg-accent flex min-h-20 w-full flex-col items-center justify-center gap-1.5 rounded-xl px-1 text-center text-sm font-medium transition-colors"
       onClick={onSelect}
       type="button"
     >
@@ -73,7 +76,7 @@ export const CarPicker = ({
     {cars.map((car) => (
       <li key={car.id}>
         <button
-          className="active:bg-accent flex min-h-13 w-full items-center gap-3 px-4 text-left font-medium transition-colors"
+          className="active:bg-accent hover:bg-accent flex min-h-13 w-full items-center gap-3 px-4 text-left font-medium transition-colors"
           onClick={() => {
             onPick(car.id);
           }}
@@ -86,3 +89,46 @@ export const CarPicker = ({
     ))}
   </ul>
 );
+
+export const DesktopQuickAdd = ({
+  open,
+  changeOpen,
+  onBack,
+  children,
+  pickingCar,
+  title,
+}: {
+  open: boolean;
+  changeOpen: (next: boolean) => void;
+  onBack: () => void;
+  children: ReactNode;
+  pickingCar: boolean;
+  title: string;
+}) => {
+  const { t } = useTranslation();
+  const { t: tt } = useTranslation("today");
+
+  return (
+    <>
+      <Button
+        onClick={() => {
+          changeOpen(true);
+        }}
+      >
+        <Plus />
+        {tt("quickAdd")}
+      </Button>
+      <ResponsiveDialog open={open} onOpenChange={changeOpen} title={title}>
+        <div className="max-h-[70dvh] overflow-y-auto pb-1">
+          {pickingCar && (
+            <Button variant="ghost" onClick={onBack}>
+              <ArrowLeft />
+              {t("actions.back")}
+            </Button>
+          )}
+          {children}
+        </div>
+      </ResponsiveDialog>
+    </>
+  );
+};

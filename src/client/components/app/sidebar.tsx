@@ -35,7 +35,7 @@ import { FitnessNavLinks } from "@/modules/fitness/fitness-nav-links";
 import { fitnessOverviewQuery } from "@/modules/fitness/fitness.queries";
 import { plannedToday } from "@/modules/fitness/overview/planned-today";
 import { carsQuery } from "@/modules/garage/cars/cars.queries";
-import { useTodayCount } from "@/modules/today/today-view";
+import { useTodayCount } from "@/modules/today/use-today-count";
 
 import { useCommandMenu } from "./command-menu-context";
 import { HouseholdName } from "./household-name";

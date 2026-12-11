@@ -21,7 +21,7 @@ import { useFitnessDialog } from "@/modules/fitness/dialogs/use-fitness-dialog";
 import { carsQuery } from "@/modules/garage/cars/cars.queries";
 import { useEntryDialog } from "@/modules/garage/entry-dialogs/use-entry-dialog";
 
-import { CarPicker, Group, Tile } from "./quick-add-parts";
+import { CarPicker, DesktopQuickAdd, Group, Tile } from "./quick-add-parts";
 import type { CarOption } from "./quick-add-parts";
 
 type CarEntry = "service" | "expense";
@@ -162,13 +162,7 @@ const WhatToAdd = ({
   );
 };
 
-/**
- * The tab bar's middle button: a bottom sheet of tiles to log the common
- * things from any screen, grouped Money · Car · Fitness. Car entries go to
- * the car whose page you're on, or else the one used last (changed from the
- * Car group's heading), so they open in one tap.
- */
-export const QuickAdd = () => {
+export const QuickAdd = ({ desktop = false }: { desktop?: boolean }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [pickingCar, setPickingCar] = useState(false);
@@ -208,18 +202,58 @@ export const QuickAdd = () => {
     void entryDialog.open({ car: car.id, dialog });
   };
 
-  return (
-    <Drawer
-      onOpenChange={(next) => {
-        setOpen(next);
+  const changeOpen = (next: boolean) => {
+    setOpen(next);
 
-        if (!next) {
-          setPickingCar(false);
-          setPicked(null);
-        }
+    if (!next) {
+      setPickingCar(false);
+      setPicked(null);
+    }
+  };
+
+  const title = pickingCar ? t("nav.pickCar") : t("nav.quickAdd");
+
+  const choices = pickingCar ? (
+    <CarPicker
+      cars={active}
+      current={car?.id ?? null}
+      onPick={(id) => {
+        setCarId(id);
+        setPicked(id);
+        storeLastCar(id);
+        setPickingCar(false);
       }}
-      open={open}
-    >
+    />
+  ) : (
+    <WhatToAdd
+      car={car}
+      hasSeveralCars={active.length > 1}
+      onCarEntry={openCarEntry}
+      onChangeCar={() => {
+        setPickingCar(true);
+      }}
+      onClose={close}
+    />
+  );
+
+  if (desktop) {
+    return (
+      <DesktopQuickAdd
+        open={open}
+        changeOpen={changeOpen}
+        pickingCar={pickingCar}
+        onBack={() => {
+          setPickingCar(false);
+        }}
+        title={title}
+      >
+        {choices}
+      </DesktopQuickAdd>
+    );
+  }
+
+  return (
+    <Drawer open={open} onOpenChange={changeOpen}>
       <button
         aria-label={t("nav.quickAdd")}
         className="bg-primary text-primary-foreground shadow-primary/30 flex size-12 shrink-0 items-center justify-center rounded-full shadow-lg transition-transform active:scale-95"
@@ -246,33 +280,10 @@ export const QuickAdd = () => {
               </button>
             )}
             <div className="px-2">
-              <DrawerTitle>
-                {pickingCar ? t("nav.pickCar") : t("nav.quickAdd")}
-              </DrawerTitle>
+              <DrawerTitle>{title}</DrawerTitle>
             </div>
           </div>
-          {pickingCar ? (
-            <CarPicker
-              cars={active}
-              current={car?.id ?? null}
-              onPick={(id) => {
-                setCarId(id);
-                setPicked(id);
-                storeLastCar(id);
-                setPickingCar(false);
-              }}
-            />
-          ) : (
-            <WhatToAdd
-              car={car}
-              hasSeveralCars={active.length > 1}
-              onCarEntry={openCarEntry}
-              onChangeCar={() => {
-                setPickingCar(true);
-              }}
-              onClose={close}
-            />
-          )}
+          {choices}
         </div>
       </DrawerContent>
     </Drawer>

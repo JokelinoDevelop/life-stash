@@ -147,6 +147,7 @@ export const CarReminders = ({
                   </>
                 }
                 title={reminder.title}
+                wrapMeta
               />
               {!readOnly && (
                 <span className="hidden md:flex">

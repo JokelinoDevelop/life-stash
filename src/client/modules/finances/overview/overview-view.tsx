@@ -106,14 +106,11 @@ export const OverviewView = ({
 
   return (
     <div className="flex flex-col gap-4 md:gap-0">
-      {/* Phones: filters live on Transactions; the overview keeps one job. */}
-      <div className="hidden md:contents">
-        <OverviewFilters
-          onChange={onSearchChange}
-          search={search}
-          years={data.years}
-        />
-      </div>
+      <OverviewFilters
+        onChange={onSearchChange}
+        search={search}
+        years={data.years}
+      />
       <OverviewMobileTop overview={data} search={search} />
       <FinanceBrowseLinks />
       <div className="hidden md:block" data-bleed="">

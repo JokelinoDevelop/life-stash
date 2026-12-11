@@ -42,13 +42,15 @@ export const OverviewMobileTop = ({
   return (
     <div className="flex flex-col gap-4 md:hidden">
       <section className="surface bg-card flex flex-col gap-1 rounded-lg border p-4">
-        <div className="text-muted-foreground flex items-baseline justify-between gap-3 text-xs">
-          <span className="truncate font-medium">
+        <div className="text-muted-foreground flex flex-wrap items-baseline justify-between gap-x-3 text-xs">
+          <span className="font-medium">
             {t("overview.netIn", { period: periodLabel(search) })}
           </span>
-          <span className="truncate tabular-nums">{comparison}</span>
+          {overview.previous === null && (
+            <span className="tabular-nums">{comparison}</span>
+          )}
         </div>
-        <span className="mt-0.5 text-4xl font-semibold tracking-tight">
+        <span className="mt-0.5 text-3xl font-semibold tracking-tight wrap-anywhere tabular-nums sm:text-4xl">
           {net.primary === null ? (
             "—"
           ) : (
@@ -58,47 +60,75 @@ export const OverviewMobileTop = ({
             />
           )}
         </span>
-        <span className="text-muted-foreground text-xs tabular-nums">
-          {t("overview.in")}{" "}
-          {earned.primary === null
-            ? "—"
-            : format.money(earned.primary.amountMinor, earned.primary.currency)}
-          {"  ·  "}
-          {t("overview.out")}{" "}
-          {spent.primary === null
-            ? "—"
-            : format.money(spent.primary.amountMinor, spent.primary.currency)}
-        </span>
-        {currencies.length > 1 && (
-          <ToggleGroup
-            aria-label={t("overview.chartCurrency")}
-            className="mt-2 self-start"
-            onValueChange={([value]) => {
-              const next = currencies.find((code) => code === value);
-
-              if (next !== undefined) {
-                setPicked(next);
-              }
-            }}
-            size="segmented"
-            spacing={0.5}
-            value={[barCurrency]}
-            variant="segmented"
-          >
-            {currencies.map((code) => (
-              <ToggleGroupItem key={code} value={code}>
-                {code}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        )}
+        <dl className="border-divider mt-2 grid grid-cols-2 gap-3 border-t pt-3 text-sm tabular-nums">
+          <div>
+            <dt className="text-muted-foreground text-xs">
+              {t("overview.earned")}
+            </dt>
+            <dd className="font-medium wrap-anywhere">
+              {earned.primary === null
+                ? "—"
+                : format.money(
+                    earned.primary.amountMinor,
+                    earned.primary.currency
+                  )}
+            </dd>
+            {overview.previous !== null && (
+              <dd className="text-muted-foreground text-xs">{comparison}</dd>
+            )}
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-xs">
+              {t("overview.spent")}
+            </dt>
+            <dd className="font-medium wrap-anywhere">
+              {spent.primary === null
+                ? "—"
+                : format.money(
+                    spent.primary.amountMinor,
+                    spent.primary.currency
+                  )}
+            </dd>
+          </div>
+        </dl>
         {buckets.length > 0 && (
-          <NetBars
-            buckets={buckets}
-            currency={barCurrency}
-            granularity={overview.granularity}
-            today={overview.today}
-          />
+          <>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-medium">
+                {t("overview.incomeVsSpending")}
+              </h2>
+              {currencies.length > 1 && (
+                <ToggleGroup
+                  aria-label={t("overview.chartCurrency")}
+                  className="self-start"
+                  onValueChange={([value]) => {
+                    const next = currencies.find((code) => code === value);
+
+                    if (next !== undefined) {
+                      setPicked(next);
+                    }
+                  }}
+                  size="segmented"
+                  spacing={0.5}
+                  value={[barCurrency]}
+                  variant="segmented"
+                >
+                  {currencies.map((code) => (
+                    <ToggleGroupItem key={code} value={code}>
+                      {code}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              )}
+            </div>
+            <NetBars
+              key={`${overview.range.from}-${overview.range.to}-${barCurrency}`}
+              buckets={buckets}
+              currency={barCurrency}
+              granularity={overview.granularity}
+              today={overview.today}
+            />
+          </>
         )}
       </section>
     </div>

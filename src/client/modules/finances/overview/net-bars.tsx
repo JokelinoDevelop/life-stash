@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { useBucketLabel } from "./period-labels";
 
 /** At most this many axis labels fit under the bars on a phone. */
-const MAX_TICKS = 6;
+const MAX_TICKS = 4;
 
 /**
  * Phone: money in (dark) and out (light) per bucket of the period, with a few axis labels.
@@ -58,9 +58,19 @@ export const NetBars = ({
   });
 
   return (
-    <div className="mt-3 flex flex-col gap-1.5">
+    <div className="mt-1 flex flex-col gap-2">
+      <div className="text-muted-foreground flex flex-wrap gap-x-4 text-xs">
+        <span className="flex items-center gap-1.5">
+          <span className="bg-chart-1 size-2 rounded-sm" />
+          {t("overview.income")}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="bg-chart-3 size-2 rounded-sm" />
+          {t("overview.spending")}
+        </span>
+      </div>
       <div
-        className="relative flex h-16 cursor-pointer touch-pan-y items-end gap-1 select-none has-focus-visible:ring-2"
+        className="border-divider relative flex h-20 cursor-pointer touch-pan-y items-end gap-0.5 border-b select-none has-focus-visible:ring-2"
         {...scrub.bind}
       >
         <ScrubRange
@@ -92,7 +102,7 @@ export const NetBars = ({
       </div>
       <div
         aria-hidden="true"
-        className="text-muted-foreground flex gap-1 text-center text-xs"
+        className="text-muted-foreground flex gap-0.5 text-center text-xs"
       >
         {buckets.map((entry, index) => (
           <span
@@ -108,7 +118,7 @@ export const NetBars = ({
           </span>
         ))}
       </div>
-      <p className="text-foreground text-xs font-medium tabular-nums">
+      <p className="bg-background rounded-md px-2 py-1.5 text-xs font-medium tabular-nums">
         {readout}
       </p>
     </div>

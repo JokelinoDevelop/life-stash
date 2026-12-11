@@ -57,7 +57,7 @@ export const QuickAdd = ({
       <span className="text-muted-foreground text-xs">
         {ahead ? t("quickAdd.planHint") : t("quickAdd.logHint")}
       </span>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2 md:gap-1.5">
         {(trainings.data?.trainings ?? []).map((training) => (
           <Button
             className="max-w-full min-w-0 justify-start"
@@ -66,7 +66,7 @@ export const QuickAdd = ({
             onClick={() => {
               void add(training);
             }}
-            size="sm"
+            size="compact"
             variant="chip"
           >
             <Plus />
@@ -78,7 +78,7 @@ export const QuickAdd = ({
           render={
             <FitnessDialogLink entry={{ date: day, dialog: "session" }} />
           }
-          size="sm"
+          size="compact"
           variant="chip"
         >
           {t("quickAdd.other")}

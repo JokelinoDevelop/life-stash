@@ -109,6 +109,7 @@ const Names = ({ items }: { items: readonly DayItem[] }) => {
 
 /** A day cell: the number, then the day's sessions (dots on phones, names on desktop). */
 const FitnessDayButton = (props: ComponentProps<typeof CalendarDayButton>) => {
+  const { t } = useTranslation("fitness");
   const { children, day } = props;
   const { items: byDay, onAdd } = use(DayCells);
   const iso = isoOfLocal(day.date);
@@ -117,6 +118,12 @@ const FitnessDayButton = (props: ComponentProps<typeof CalendarDayButton>) => {
   return (
     <CalendarDayButton
       {...props}
+      aria-label={[
+        props["aria-label"] ?? iso,
+        ...items.map((item) =>
+          [item.name, t(`status.${item.status}`)].join(" · ")
+        ),
+      ].join(", ")}
       onDoubleClick={() => {
         onAdd(iso);
       }}
@@ -146,7 +153,7 @@ export const FitnessCalendar = ({
   onSelect: (day: string) => void;
   selected: string;
 }) => {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation("fitness");
   const locale = calendarLocale(i18n.language);
   const thisYear = Number(todayIso().slice(0, 4));
 
@@ -191,6 +198,21 @@ export const FitnessCalendar = ({
         startMonth={new Date(thisYear - YEARS_BACK, 0)}
         weekStartsOn={1}
       />
+      {entries.length > 0 && (
+        <ul className="text-muted-foreground flex flex-wrap justify-center gap-x-4 gap-y-1 px-1 pt-2 pb-1 text-xs xl:hidden">
+          {(["planned", "done", "missed", "skipped"] as const).map((status) =>
+            entries.some((entry) => entry.status === status) ? (
+              <li className="flex items-center gap-1.5" key={status}>
+                <span
+                  aria-hidden="true"
+                  className={cn("size-2 rounded-full", MARK[status])}
+                />
+                {t(`status.${status}`)}
+              </li>
+            ) : null
+          )}
+        </ul>
+      )}
     </DayCells>
   );
 };

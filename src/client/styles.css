@@ -816,3 +816,25 @@
     bottom: calc(1rem + env(safe-area-inset-bottom)) !important;
   }
 }
+
+@media (min-width: 48rem) {
+  .today-agenda > section {
+    @apply bg-card overflow-hidden rounded-xl border;
+  }
+
+  .today-agenda > section > div:first-child {
+    @apply bg-card h-auto border-t-0 px-5 py-4;
+  }
+
+  .today-agenda > section h2 {
+    @apply text-foreground text-base font-semibold;
+  }
+
+  .today-agenda > section h2 > span:last-child {
+    @apply bg-muted ml-2 inline-block rounded-full px-2 py-0.5 align-middle text-xs font-medium;
+  }
+
+  .today-agenda > section > ul {
+    @apply border-b-0;
+  }
+}

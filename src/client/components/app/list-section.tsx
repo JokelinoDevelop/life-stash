@@ -154,7 +154,7 @@ export const ListRow = ({
     defaultTagName: "div",
     props: {
       className: cn(
-        "group/row hover:bg-background [&:is(a,button)]:active:bg-accent flex min-h-13 items-center gap-3 px-3.5 transition-colors md:min-h-10 md:px-5",
+        "group/row [&:is(a,button)]:hover:bg-background [&:is(a,button)]:active:bg-accent focus-visible:ring-ring flex min-h-13 items-center gap-3 px-3.5 transition-colors duration-100 focus-visible:ring-2 focus-visible:ring-inset motion-reduce:transition-none md:min-h-10 md:px-5",
         className
       ),
       "data-slot": "list-row",
@@ -191,7 +191,7 @@ export const ListRowText = ({
       <span
         className={cn(
           "text-muted-foreground text-xs md:truncate md:text-sm",
-          !wrapMeta && "truncate"
+          wrapMeta ? "wrap-anywhere" : "truncate"
         )}
       >
         {meta}

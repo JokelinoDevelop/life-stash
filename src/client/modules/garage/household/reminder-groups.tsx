@@ -59,6 +59,7 @@ export const ReminderRow = ({
           </>
         }
         title={reminder.title}
+        wrapMeta
       />
       <span
         className={cn("hidden shrink-0 text-sm tabular-nums md:inline", tone)}

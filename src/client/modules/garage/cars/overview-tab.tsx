@@ -114,9 +114,18 @@ const OverviewContent = ({
   const { costPerDistance, kmThisYear, thisYear } = figures;
   const averageText = figures.averagePerMonth;
 
+  const hasOverdue = reminders.some(
+    (reminder) => reminder.status === "overdue"
+  );
+
+  const reminderList = (
+    <CarReminders carId={carId} readOnly={readOnly} reminders={reminders} />
+  );
+
   return (
     <div className="flex flex-col gap-6 md:flex-row md:gap-0">
       <div className="flex min-w-0 flex-1 flex-col gap-6 md:gap-0">
+        {hasOverdue && reminderList}
         {points.length > 0 && (
           <section className="surface bg-card overflow-hidden rounded-lg border md:rounded-none md:border-0 md:px-7 md:py-5">
             <div className="px-4 pt-4 md:p-0">
@@ -140,7 +149,7 @@ const OverviewContent = ({
             </div>
           </section>
         )}
-        <CarReminders carId={carId} readOnly={readOnly} reminders={reminders} />
+        {!hasOverdue && reminderList}
         {thisYear !== undefined && (
           <SpentPanel carId={carId} spending={thisYear} year={year} />
         )}

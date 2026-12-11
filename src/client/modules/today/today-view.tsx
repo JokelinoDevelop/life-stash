@@ -10,7 +10,7 @@ import {
   ListSection,
 } from "@/components/app/list-section";
 import { Money } from "@/components/app/money";
-import { PageStack } from "@/components/app/page-header";
+import { useIsDesktop } from "@/components/app/responsive-dialog";
 import { ErrorState, LoadingState } from "@/components/app/states";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,6 @@ import { ToConfirm } from "@/modules/finances/overview/to-confirm";
 import { fitnessOverviewQuery } from "@/modules/fitness/fitness.queries";
 import type { FitnessOverview } from "@/modules/fitness/fitness.queries";
 import { FitnessToday } from "@/modules/fitness/overview/fitness-today";
-import { plannedToday } from "@/modules/fitness/overview/planned-today";
 import type { CarListItem } from "@/modules/garage/cars/car-row";
 import { carsQuery } from "@/modules/garage/cars/cars.queries";
 import { householdOverviewQuery } from "@/modules/garage/household/household.queries";
@@ -34,15 +33,22 @@ import type {
 import { ReminderRow } from "@/modules/garage/household/reminder-groups";
 
 import { AllClear } from "./all-clear";
-import { daysUntil, groupTodayItems } from "./today-groups";
+import { DesktopItem } from "./desktop-item";
+import { daysUntil, groupTodayItems, summarizeToday } from "./today-groups";
 import type { TodayItem } from "./today-groups";
+import { TodayStatTiles } from "./today-hero";
+import { TodaySidebar } from "./today-sidebar";
 
 type Waiting = FinanceOverview["waiting"][number];
 
-type Item = TodayItem<HouseholdReminder, Waiting>;
+export type Item = TodayItem<HouseholdReminder, Waiting>;
 
 /** "Later" shows this many rows until "Show all". */
 const LATER_PREVIEW = 3;
+
+const UPCOMING_HORIZONS = REMINDER_HORIZONS.filter(
+  (horizon) => horizon !== "overdue"
+);
 
 const InvoiceRow = ({
   invoice,
@@ -70,6 +76,7 @@ const InvoiceRow = ({
 
   return (
     <ListRow
+      className="py-1.5 md:py-0"
       render={
         <FinanceDialogLink entry={{ dialog: "invoice", id: invoice.id }} />
       }
@@ -83,11 +90,14 @@ const InvoiceRow = ({
             {t("invoiceMeta", { number: invoice.number })}
             <span className="md:hidden">
               {" · "}
-              <span className={cn("tabular-nums", tone)}>{when}</span>
+              <span className={cn("inline-block tabular-nums", tone)}>
+                {when}
+              </span>
             </span>
           </>
         }
         title={invoice.clientName}
+        wrapMeta
       />
       <span
         className={cn("hidden shrink-0 text-sm tabular-nums md:inline", tone)}
@@ -113,8 +123,14 @@ const ItemRow = ({
   cars: readonly CarListItem[];
   item: Item;
   today: string;
-}) =>
-  item.kind === "reminder" ? (
+}) => {
+  const desktop = useIsDesktop();
+
+  if (desktop) {
+    return <DesktopItem item={item} cars={cars} today={today} />;
+  }
+
+  return item.kind === "reminder" ? (
     <ReminderRow
       car={cars.find((car) => car.id === item.reminder.carId)}
       reminder={item.reminder}
@@ -122,6 +138,7 @@ const ItemRow = ({
   ) : (
     <InvoiceRow invoice={item.invoice} today={today} />
   );
+};
 
 const itemKey = (item: Item): string =>
   item.kind === "reminder"
@@ -147,7 +164,21 @@ const HorizonSection = ({
   const hidden = items.length - shown.length;
 
   return (
-    <ListSection count={items.length} title={t(`horizons.${horizon}`)}>
+    <ListSection
+      count={items.length}
+      title={
+        <span
+          className={cn(
+            "focus-visible:ring-ring scroll-mt-16 rounded-sm focus-visible:ring-2",
+            horizon === "overdue" && "text-destructive font-semibold"
+          )}
+          id={`today-${horizon}`}
+          tabIndex={-1}
+        >
+          {t(`horizons.${horizon}`)}
+        </span>
+      }
+    >
       {shown.map((item) => (
         <ItemRow cars={cars} item={item} key={itemKey(item)} today={today} />
       ))}
@@ -157,7 +188,7 @@ const HorizonSection = ({
             onClick={() => {
               setShowAll((value) => !value);
             }}
-            size="xs"
+            size="compact"
             variant="ghost"
           >
             {showAll
@@ -169,6 +200,9 @@ const HorizonSection = ({
     </ListSection>
   );
 };
+
+const hasPlannedSession = (fitness: FitnessOverview | undefined) =>
+  fitness?.todaySessions.some((entry) => entry.status === "planned") ?? false;
 
 /** The Today lists once everything has loaded (fitness is left out if it failed). */
 const TodayLists = ({
@@ -186,50 +220,67 @@ const TodayLists = ({
 
   const groups = groupTodayItems(household.reminders, finances.waiting, today);
 
-  const trainings = fitness?.todaySessions.length ?? 0;
+  const trainings = fitness?.todaySessions.length;
 
-  const nothing =
-    groups.size === 0 && finances.toConfirm.length === 0 && trainings === 0;
+  const noTasks = finances.toConfirm.length === 0 && (trainings ?? 0) === 0;
 
-  if (nothing) {
-    return <AllClear />;
-  }
+  const desktop = useIsDesktop();
 
   // Only "Later" items: say so before listing them.
-  const onlyLater =
-    finances.toConfirm.length === 0 &&
-    trainings === 0 &&
-    !groups.has("overdue") &&
-    !groups.has("next30");
+  const onlyLater = noTasks && groups.size === 1 && groups.has("later");
 
   // Today is for what still needs you: once today's trainings are all done or
   // skipped they move to the end instead of leading the page.
-  const trainingsSettled =
-    fitness?.todaySessions.every((entry) => entry.status !== "planned") ?? true;
+  const trainingsSettled = !hasPlannedSession(fitness);
 
   const trainingSection =
     fitness === undefined ? null : <FitnessToday overview={fitness} />;
 
-  return (
-    <PageStack>
-      {onlyLater && <AllClear compact />}
-      {!trainingsSettled && trainingSection}
-      <ToConfirm overview={finances} />
-      {REMINDER_HORIZONS.map((horizon) => {
-        const items = groups.get(horizon) ?? [];
+  const overdue = groups.get("overdue");
 
-        return items.length === 0 ? null : (
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.95fr)_minmax(17rem,1fr)] 2xl:gap-8">
+      <div className="today-agenda flex min-w-0 flex-col gap-6">
+        {!desktop && (
+          <TodayStatTiles
+            summary={summarizeToday(
+              household.reminders,
+              finances.waiting,
+              today
+            )}
+          />
+        )}
+        {noTasks && groups.size === 0 && <AllClear />}
+        {overdue && (
           <HorizonSection
             cars={cars}
-            horizon={horizon}
-            items={items}
-            key={horizon}
+            horizon="overdue"
+            items={overdue}
             today={today}
           />
-        );
-      })}
-      {trainingsSettled && trainingSection}
-    </PageStack>
+        )}
+        {onlyLater && <AllClear compact />}
+        {!trainingsSettled && trainingSection}
+        <ToConfirm overview={finances} />
+        {UPCOMING_HORIZONS.map((horizon) => {
+          const items = groups.get(horizon) ?? [];
+
+          return items.length === 0 ? null : (
+            <HorizonSection
+              cars={cars}
+              horizon={horizon}
+              items={items}
+              key={horizon}
+              today={today}
+            />
+          );
+        })}
+        {trainingsSettled && trainingSection}
+      </div>
+      {desktop && (
+        <TodaySidebar cars={cars} finances={finances} fitness={fitness} />
+      )}
+    </div>
   );
 };
 
@@ -271,40 +322,4 @@ export const TodayView = () => {
       household={household.data}
     />
   );
-};
-
-/**
- * Things that need action now: overdue or due-soon reminders, late invoices, income to
- * confirm, and trainings still to do today.
- */
-export interface TodayCount {
-  count: number;
-  overdue: boolean;
-}
-
-export const useTodayCount = (): TodayCount => {
-  const household = useQuery(householdOverviewQuery);
-  const finances = useQuery(overviewQuery());
-  const fitness = useQuery(fitnessOverviewQuery);
-  const reminders = household.data?.reminders ?? [];
-  const waiting = finances.data?.waiting ?? [];
-
-  const dueReminders = reminders.filter(
-    (reminder) => reminder.status !== "upcoming"
-  ).length;
-
-  const lateInvoices = waiting.filter(
-    (invoice) => invoice.status === "overdue"
-  ).length;
-
-  return {
-    count:
-      dueReminders +
-      lateInvoices +
-      (finances.data?.toConfirm.length ?? 0) +
-      plannedToday(fitness.data),
-    overdue:
-      lateInvoices > 0 ||
-      reminders.some((reminder) => reminder.status === "overdue"),
-  };
 };
