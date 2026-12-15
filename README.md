@@ -1,6 +1,8 @@
 # LifeStash
 
-A private, online-first PWA for keeping everyday records and reminders, on your PC and phone. **Garage**: cars, service history, mileage, upcoming maintenance with push notifications and car costs. **Finances**: income, spending and invoices. **Fitness**: trainings on a calendar and body weight. **Today** collects everything that needs action across them.
+LifeStash is a household dashboard for desktop and mobile. Open **Today** to see which car needs a service, which invoices are overdue and what training is on the calendar.
+
+[Try the demo locally](#local-development) · [Explore the code](#explore-the-code) · [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA-MODEL.md)
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/today-desktop-dark.png"><img src="docs/screenshots/today-desktop-light.png" alt="Today: everything that needs action" width="100%"></picture>
 
@@ -16,21 +18,34 @@ A private, online-first PWA for keeping everyday records and reminders, on your 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/fitness-phone-dark.png"><img src="docs/screenshots/fitness-phone-light.png" alt="Fitness on a phone" width="24%"></picture>
 </p>
 
-Screenshots show the seeded demo household; regenerate them with `pnpm screenshots` (see [Demo data](#demo-data)).
+These screenshots use the [demo household](#demo-data). Run `pnpm screenshots` to regenerate the light and dark versions.
 
-Built with React + TanStack (Router, Query, Form) + shadcn/ui, a Hono API on a single Cloudflare Worker, Cloudflare D1, Backblaze B2 for receipt photos and Web Push for reminders. It runs on free tiers (no card needed at Cloudflare). See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md).
+## Explore the code
+
+LifeStash is an online-first progressive web app. The React client uses TanStack Router, Query and Form. A Hono API runs on a Cloudflare Worker with D1 for records, Backblaze B2 for photos and Web Push for reminders.
+
+### When is the next service due?
+
+A car might need an oil change after 12 months or 10,000 km. The [reminder rules](src/shared/domain/reminders.ts) use whichever limit comes first. If the household has no odometer reading yet, the date still works. The [tests](src/shared/domain/reminders.test.ts) cover missing readings and how an early service changes the next deadline.
+
+### What if only some notifications succeed?
+
+The [invoice rules](src/shared/domain/finances/reminders.ts) select overdue invoices that need a reminder. The [notification service](src/worker/modules/finances/notifications/overdue-reminders.service.ts) waits for each send to settle and marks only successful sends as notified. A failed send stays eligible for a later run. See the [service tests](src/worker/modules/finances/notifications/overdue-reminders.service.test.ts) for how household preferences affect delivery.
 
 ## Local development
 
-Requirements: Node 22+ and pnpm.
+Use Node.js 22 or newer and pnpm. To explore the dashboard with sample data, run these commands in a fresh checkout.
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm db:migrate:local
+pnpm db:seed
 pnpm dev
 ```
 
-Open <http://localhost:5173>. The first visit sets up your account: choose **Email & password** (works on any device, including Linux PCs) or **Passkey** (fingerprint, face or device PIN). You get one-time recovery codes — save them. You can add the other sign-in method later in **Settings → Sign-in & security**.
+Open <http://localhost:5173> and sign in with the [demo account](#demo-data). The seed command also prints the login details.
+
+To start with an empty household, skip `pnpm db:seed`. On first visit, choose **Email & password** or **Passkey** and save your recovery codes. You can add the other method later in **Settings → Sign-in & security**.
 
 Optional local secrets (photos and push) go in `.dev.vars`; copy `.dev.vars.example`.
 
