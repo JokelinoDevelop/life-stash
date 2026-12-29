@@ -86,3 +86,20 @@ export const useMoveToMyHousehold = (reauth: Reauth) => {
     success: t("users.movedToast"),
   });
 };
+
+export const useDeleteUser = (reauth: Reauth) => {
+  const { t } = useTranslation("settings");
+
+  return useAppMutation({
+    invalidate: [queryKeys.adminUsers, queryKeys.adminInvites],
+    mutationFn: async (userId: string) =>
+      await reauth.run(
+        async () =>
+          await unwrap(
+            api.admin.users[":userId"].$delete({ param: { userId } })
+          )
+      ),
+    onError: quietWhenCancelled,
+    success: t("users.deletedToast"),
+  });
+};

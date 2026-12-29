@@ -183,3 +183,9 @@ export const photos = sqliteTable(
   },
   (table) => [index("photos_owner_idx").on(table.ownerType, table.ownerId)]
 );
+
+/** Survives household deletion until object storage confirms removal. */
+export const pendingFileDeletes = sqliteTable("pending_file_deletes", {
+  householdId: text("household_id").primaryKey(),
+  verifyAfter: integer("verify_after").notNull().default(0),
+});

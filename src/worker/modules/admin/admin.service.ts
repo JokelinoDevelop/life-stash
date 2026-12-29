@@ -90,6 +90,14 @@ export class AdminService {
     }
   }
 
+  async deleteAccount(userId: string): Promise<void> {
+    this.#assertOtherUser(userId);
+
+    if (!(await this.#repo.deleteAccount(userId))) {
+      throw notFound();
+    }
+  }
+
   async setDisabled(userId: string, disabled: boolean): Promise<void> {
     await this.#otherAccount(userId);
     await this.#repo.setDisabled(
@@ -109,11 +117,14 @@ export class AdminService {
     await this.#repo.moveToHousehold(userId, this.#actor.householdId);
   }
 
-  async #otherAccount(userId: string) {
+  #assertOtherUser(userId: string): void {
     if (userId === this.#actor.userId) {
       throw domainError("account.cannot_change_self", { status: 400 });
     }
+  }
 
+  async #otherAccount(userId: string) {
+    this.#assertOtherUser(userId);
     const account = await this.#repo.findAccount(userId);
 
     if (!account) {

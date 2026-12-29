@@ -2,12 +2,15 @@ import { Hono } from "hono";
 
 import type { AppEnv } from "../../core/app-env";
 import { requireAdmin, requireAuth } from "../../core/middleware";
+import { photoStorageFor } from "../../core/photo-storage";
 import { validate } from "../../core/validate";
 import { requireRecentSignIn } from "../auth/password.service";
 import { AdminRepository } from "./admin.repository";
 import { AdminService } from "./admin.service";
 import { createInviteRequest } from "./dto/create-invite.request";
 import type { CreateInviteResponse } from "./dto/create-invite.response";
+import { deleteUserParams } from "./dto/delete-user.request";
+import type { DeleteUserResponse } from "./dto/delete-user.response";
 import { toListInvitesResponse } from "./dto/list-invites.response";
 import type { ListInvitesResponse } from "./dto/list-invites.response";
 import { toListUsersResponse } from "./dto/list-users.response";
@@ -18,6 +21,7 @@ import { revokeInviteParams } from "./dto/revoke-invite.request";
 import type { RevokeInviteResponse } from "./dto/revoke-invite.response";
 import { updateUserParams, updateUserRequest } from "./dto/update-user.request";
 import type { UpdateUserResponse } from "./dto/update-user.response";
+import { drainFileDeletes } from "./file-cleanup";
 
 const adminService = (c: { var: AppEnv["Variables"] }) =>
   new AdminService(new AdminRepository(c.var.db), {
@@ -32,6 +36,19 @@ export const adminController = new Hono<AppEnv>()
   .get("/users", async (c) => {
     const rows = await adminService(c).listAccounts();
     const body: ListUsersResponse = toListUsersResponse(rows);
+
+    return c.json(body);
+  })
+  .delete("/users/:userId", validate("param", deleteUserParams), async (c) => {
+    requireRecentSignIn(c.var.auth);
+    await adminService(c).deleteAccount(c.req.valid("param").userId);
+    const storage = photoStorageFor(c.env);
+
+    if (storage) {
+      c.executionCtx.waitUntil(drainFileDeletes(c.var.db, storage));
+    }
+
+    const body: DeleteUserResponse = { ok: true };
 
     return c.json(body);
   })

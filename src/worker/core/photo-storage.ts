@@ -1,6 +1,9 @@
 import { AwsClient } from "aws4fetch";
 
 import type { Bindings } from "./env";
+import { readStoragePage } from "./storage-versions";
+
+export const UPLOAD_URL_TTL = 600;
 
 export interface SignedUrlOptions {
   expiresInSeconds: number;
@@ -14,6 +17,7 @@ export interface SignedUrlOptions {
 }
 
 export interface PhotoStorage {
+  purgeHouseholdPage: (householdId: string, limit: number) => Promise<boolean>;
   signedUrl: (
     method: "GET" | "PUT",
     key: string,
@@ -73,13 +77,56 @@ export const photoStorageFor = (env: Bindings): PhotoStorage | null => {
     return `${config.endpoint}/${config.bucket}/${path}`;
   };
 
-  return {
-    remove: async (key) => {
-      const response = await client.fetch(objectUrl(key), { method: "DELETE" });
+  const remove = async (key: string, versionId: string | null = null) => {
+    const url = new URL(objectUrl(key));
 
-      if (!response.ok && response.status !== 404) {
-        throw new Error(`B2 delete failed with ${response.status}`);
+    if (versionId !== null) {
+      url.searchParams.set("versionId", versionId);
+    }
+
+    const response = await client.fetch(url.toString(), { method: "DELETE" });
+
+    if (!response.ok && response.status !== 404) {
+      throw new Error(`B2 delete failed with ${response.status}`);
+    }
+  };
+
+  return {
+    purgeHouseholdPage: async (householdId, limit) => {
+      const prefix = `${householdId}/`;
+      const url = new URL(`${config.endpoint}/${config.bucket}/`);
+
+      // Local Garage has no object versioning. B2 needs explicit version IDs.
+      const versioned = !["127.0.0.1", "localhost", "[::1]"].includes(
+        url.hostname
+      );
+
+      url.searchParams.set("prefix", prefix);
+      url.searchParams.set("max-keys", String(limit));
+
+      if (versioned) {
+        url.searchParams.set("versions", "");
+      } else {
+        url.searchParams.set("list-type", "2");
       }
+
+      const response = await client.fetch(url.toString());
+
+      if (!response.ok) {
+        throw new Error(`Storage listing failed with ${response.status}`);
+      }
+
+      const result = readStoragePage(await response.text(), prefix, versioned);
+      await Promise.all(
+        result.objects.map(async ({ key, versionId }) => {
+          await remove(key, versionId);
+        })
+      );
+
+      return !result.truncated;
+    },
+    remove: async (key) => {
+      await remove(key);
     },
     signedUrl: async (
       method,

@@ -1,7 +1,26 @@
-import { and, asc, desc, eq, gt, isNull } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  isNull,
+  inArray,
+  ne,
+  notExists,
+  sql,
+} from "drizzle-orm";
 
 import type { Db } from "../../core/db";
-import { households, invites, sessions, users } from "../../db/schema/core";
+import { UPLOAD_URL_TTL } from "../../core/photo-storage";
+import {
+  authChallenges,
+  households,
+  invites,
+  pendingFileDeletes,
+  sessions,
+  users,
+} from "../../db/schema/core";
 
 export type InviteRow = typeof invites.$inferSelect;
 
@@ -78,6 +97,60 @@ export class AdminRepository {
       .limit(1);
 
     return row !== undefined;
+  }
+
+  async deleteAccount(userId: string): Promise<boolean> {
+    const db = this.#db;
+
+    // Resolve membership inside the batch so a concurrent move or join cannot
+    // cause us to delete a different household or another member's files.
+    const targetHousehold = db
+      .select({ id: users.householdId })
+      .from(users)
+      .where(eq(users.id, userId));
+
+    const soleHousehold = db
+      .select({ id: households.id })
+      .from(households)
+      .where(
+        and(
+          inArray(households.id, targetHousehold),
+          notExists(
+            db
+              .select()
+              .from(users)
+              .where(
+                and(eq(users.householdId, households.id), ne(users.id, userId))
+              )
+          )
+        )
+      );
+
+    const results = await db.batch([
+      db.delete(authChallenges).where(eq(authChallenges.userId, userId)),
+      db.delete(invites).where(eq(invites.usedByUserId, userId)),
+      db.insert(pendingFileDeletes).select(
+        db
+          .select({
+            householdId: households.id,
+            verifyAfter: sql<number>`unixepoch() + ${UPLOAD_URL_TTL}`.as(
+              "verify_after"
+            ),
+          })
+          .from(households)
+          .where(inArray(households.id, soleHousehold))
+      ),
+      // Deleting a sole household cascades to its user. Otherwise delete only the user.
+      db
+        .delete(households)
+        .where(inArray(households.id, soleHousehold))
+        .returning({ id: households.id }),
+      db.delete(users).where(eq(users.id, userId)).returning({ id: users.id }),
+    ]);
+
+    const { 3: removedHouseholds, 4: removedUsers } = results;
+
+    return removedHouseholds.length + removedUsers.length > 0;
   }
 
   /** Turns an account off (and ends its sessions) or back on. */
@@ -196,6 +269,7 @@ export class AdminRepository {
 export type AdminRepositoryPort = Pick<
   AdminRepository,
   | "claimInvite"
+  | "deleteAccount"
   | "deletePendingInvite"
   | "emailTaken"
   | "findAccount"

@@ -48,6 +48,12 @@ const fakeRepo = (): Fake => {
 
       return await Promise.resolve(row);
     },
+    deleteAccount: async (id) => {
+      const before = fake.accounts.length;
+      fake.accounts = fake.accounts.filter((row) => row.id !== id);
+
+      return await Promise.resolve(fake.accounts.length < before);
+    },
     deletePendingInvite: async (id) => {
       const before = fake.invites.length;
       fake.invites = fake.invites.filter(
@@ -178,6 +184,19 @@ describe(AdminService, () => {
     );
     await expect(codeOf(service.moveToMyHousehold("admin"))).resolves.toBe(
       "account.cannot_change_self"
+    );
+  });
+
+  it("only deletes another existing account", async () => {
+    const repo = fakeRepo();
+    const service = new AdminService(repo, ADMIN);
+    await expect(codeOf(service.deleteAccount("admin"))).resolves.toBe(
+      "account.cannot_change_self"
+    );
+    await service.deleteAccount("guest");
+    expect(repo.accounts.map((row) => row.id)).toStrictEqual(["admin"]);
+    await expect(codeOf(service.deleteAccount("guest"))).resolves.toBe(
+      "not_found"
     );
   });
 

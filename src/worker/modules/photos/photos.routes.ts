@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../core/app-env";
 import { inlineContentDisposition } from "../../core/content-disposition";
 import { ApiError, badRequest } from "../../core/errors";
-import { photoStorageFor } from "../../core/photo-storage";
+import { photoStorageFor, UPLOAD_URL_TTL } from "../../core/photo-storage";
 import type { PhotoStorage } from "../../core/photo-storage";
 import { validate } from "../../core/validate";
 import { photos } from "../../db/schema/core";
@@ -23,7 +23,6 @@ import {
   deletePhoto,
 } from "./photos.service";
 
-const UPLOAD_URL_TTL = 600;
 const VIEW_URL_TTL = 3600;
 
 const EXTENSIONS = {

@@ -27,6 +27,7 @@ import type { Reauth } from "../reauth/use-reauth";
 import { SettingsSection } from "../settings-section";
 import { InviteDialog } from "./invite-dialog";
 import {
+  useDeleteUser,
   useMoveToMyHousehold,
   useRevokeInvite,
   useSetUserDisabled,
@@ -42,6 +43,21 @@ const UserMenu = ({ reauth, user }: { reauth: Reauth; user: AdminUser }) => {
   const confirm = useConfirm();
   const setDisabled = useSetUserDisabled(reauth);
   const move = useMoveToMyHousehold(reauth);
+
+  const deleteUser = useDeleteUser(reauth);
+
+  const onDelete = async () => {
+    const ok = await confirm({
+      confirmLabel: t("users.deleteConfirm"),
+      description: t("users.deleteDescription"),
+      title: t("users.deleteTitle", { name: user.email ?? user.displayName }),
+      tone: "destructive",
+    });
+
+    if (ok) {
+      deleteUser.mutate(user.id);
+    }
+  };
 
   const onMove = async () => {
     const ok = await confirm({
@@ -106,6 +122,16 @@ const UserMenu = ({ reauth, user }: { reauth: Reauth; user: AdminUser }) => {
         >
           {user.disabled ? <CircleCheck /> : <Ban />}
           {user.disabled ? t("users.enable") : t("users.disable")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={deleteUser.isPending}
+          onClick={() => {
+            void onDelete();
+          }}
+          variant="destructive"
+        >
+          <Trash2 />
+          {t("users.deleteAccount")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
